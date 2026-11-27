@@ -1,13 +1,23 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
+import { Award, BookOpen, GraduationCap, Scale, Trophy } from 'lucide-react';
 import { FlyToInterpolator } from '@deck.gl/core';
 import { cellToLatLng } from 'h3-js';
-import type { BasemapStyle, HexTile, HexYields, ProvinceSummary, YieldLayerKey } from './types/hex';
+import type {
+  AppMode,
+  BasemapStyle,
+  HexTile,
+  HexYields,
+  ProvinceSummary,
+  QuestDefinition,
+  YieldLayerKey,
+} from './types/hex';
 import {
   INITIAL_VIEW_STATE,
   parseHashState,
   writeHashState,
   type MapViewState,
 } from './utils/mapMeta';
+import { DISCOVERY_QUESTS } from './data/quests';
 import { MapCanvas } from './components/MapCanvas';
 import { TopEmpireBar } from './components/TopEmpireBar';
 import { LayerDock } from './components/LayerDock';
@@ -15,6 +25,12 @@ import { Minimap } from './components/Minimap';
 import { TileInspector } from './components/TileInspector';
 import { Leaderboard } from './components/Leaderboard';
 import { HistogramLegend } from './components/HistogramLegend';
+import { QuestPanel, type QuestFeedback } from './components/QuestPanel';
+import { ProvinceCompare } from './components/ProvinceCompare';
+import { AlmanacModal } from './components/AlmanacModal';
+
+const MODE_STORAGE_KEY = 'vi-cil-mode';
+const QUESTS_STORAGE_KEY = 'vi-cil-quests-v1';
 
 function stripVi(str: string): string {
   return str
@@ -68,6 +84,34 @@ export function App() {
   );
   const [lockedScoreRange, setLockedScoreRange] = useState<[number, number] | null>(null);
   const [hoveredScoreRange, setHoveredScoreRange] = useState<[number, number] | null>(null);
+
+  const [appMode, setAppMode] = useState<AppMode>(() => {
+    if (initialHash.mode) return initialHash.mode;
+    try {
+      const saved = localStorage.getItem(MODE_STORAGE_KEY);
+      if (saved === 'explorer' || saved === 'analyst') return saved;
+    } catch {
+      // ignore storage failure
+    }
+    return 'analyst';
+  });
+  const [questPanelOpen, setQuestPanelOpen] = useState<boolean>(false);
+  const [activeQuestId, setActiveQuestId] = useState<string>(DISCOVERY_QUESTS[0].id);
+  const [completedQuests, setCompletedQuests] = useState<string[]>(() => {
+    try {
+      const raw = localStorage.getItem(QUESTS_STORAGE_KEY);
+      if (raw) {
+        const parsed = JSON.parse(raw);
+        if (Array.isArray(parsed)) return parsed.filter((x): x is string => typeof x === 'string');
+      }
+    } catch {
+      // ignore storage failure
+    }
+    return [];
+  });
+  const [questFeedback, setQuestFeedback] = useState<QuestFeedback | null>(null);
+  const [compareOpen, setCompareOpen] = useState<boolean>(false);
+  const [almanacOpen, setAlmanacOpen] = useState<boolean>(false);
 
   const searchInputRef = useRef<HTMLInputElement | null>(null);
 
@@ -211,8 +255,24 @@ export function App() {
   const handleToggleLeaderboard = useCallback(() => {
     setLeaderboardOpen((prev) => {
       const next = !prev;
-      if (next && typeof window !== 'undefined' && window.innerWidth < 768) {
-        setLegendOpen(false);
+      if (next) {
+        setQuestPanelOpen(false);
+        if (typeof window !== 'undefined' && window.innerWidth < 768) {
+          setLegendOpen(false);
+        }
+      }
+      return next;
+    });
+  }, []);
+
+  const handleToggleQuestPanel = useCallback(() => {
+    setQuestPanelOpen((prev) => {
+      const next = !prev;
+      if (next) {
+        setLeaderboardOpen(false);
+        if (typeof window !== 'undefined' && window.innerWidth < 768) {
+          setLegendOpen(false);
+        }
       }
       return next;
     });
@@ -223,24 +283,95 @@ export function App() {
       const next = !prev;
       if (next && typeof window !== 'undefined' && window.innerWidth < 768) {
         setLeaderboardOpen(false);
+        setQuestPanelOpen(false);
       }
       return next;
     });
   }, []);
 
-  const handleSelectTile = useCallback((tile: HexTile) => {
-    setSelectedTile(tile);
-    setSelectedProvince(tile.province);
-    if (typeof window !== 'undefined' && window.innerWidth < 768) {
-      setLeaderboardOpen(false);
-      setLegendOpen(false);
+  const handleToggleAppMode = useCallback(() => {
+    setAppMode((prev) => {
+      const next: AppMode = prev === 'explorer' ? 'analyst' : 'explorer';
+      try {
+        localStorage.setItem(MODE_STORAGE_KEY, next);
+      } catch {
+        // ignore storage failure
+      }
+      return next;
+    });
+  }, []);
+
+  const evaluateQuestAnswer = useCallback(
+    (province: string, tile: HexTile | null) => {
+      if (!questPanelOpen) return;
+      const quest = DISCOVERY_QUESTS.find((q) => q.id === activeQuestId);
+      if (!quest) return;
+
+      const isMatch = quest.targetArchipelago
+        ? tile?.archipelago === quest.targetArchipelago
+        : quest.targetProvinces.includes(province);
+
+      if (isMatch) {
+        setCompletedQuests((prev) => {
+          const next = prev.includes(quest.id) ? prev : [...prev, quest.id];
+          try {
+            localStorage.setItem(QUESTS_STORAGE_KEY, JSON.stringify(next));
+          } catch {
+            // ignore storage failure
+          }
+          return next;
+        });
+        setQuestFeedback({
+          type: 'success',
+          message: `Chính xác! Bạn đã tìm đúng ${tile?.archipelago ?? province}.`,
+          takeaway: quest.takeaway,
+        });
+      } else {
+        setQuestFeedback({
+          type: 'retry',
+          message: `Bạn vừa chọn ${tile?.archipelago ?? province}. Chưa đúng mục tiêu, thử bấm "Gợi ý" nhé!`,
+        });
+      }
+    },
+    [questPanelOpen, activeQuestId],
+  );
+
+  const handleUseQuestHint = useCallback(
+    (quest: QuestDefinition) => {
+      handleSelectLayer(quest.layer);
+      setQuestFeedback(null);
+    },
+    [handleSelectLayer],
+  );
+
+  const handleResetQuests = useCallback(() => {
+    setCompletedQuests([]);
+    setQuestFeedback(null);
+    try {
+      localStorage.removeItem(QUESTS_STORAGE_KEY);
+    } catch {
+      // ignore storage failure
     }
   }, []);
+
+  const handleSelectTile = useCallback(
+    (tile: HexTile) => {
+      setSelectedTile(tile);
+      setSelectedProvince(tile.province);
+      evaluateQuestAnswer(tile.province, tile);
+      if (typeof window !== 'undefined' && window.innerWidth < 768) {
+        setLeaderboardOpen(false);
+        setLegendOpen(false);
+      }
+    },
+    [evaluateQuestAnswer],
+  );
 
   const handleSelectProvince = useCallback(
     (province: string) => {
       setSelectedTile(null);
       setSelectedProvince(province);
+      evaluateQuestAnswer(province, null);
       if (typeof window !== 'undefined' && window.innerWidth < 768) {
         setLeaderboardOpen(false);
         setLegendOpen(false);
@@ -250,19 +381,20 @@ export function App() {
         flyTo(summary.center[1], summary.center[0], 7.4);
       }
     },
-    [provinceMap, flyTo],
+    [provinceMap, flyTo, evaluateQuestAnswer],
   );
 
   const handleJumpTile = useCallback(
     (tile: HexTile) => {
       setSelectedTile(tile);
       setSelectedProvince(tile.province);
+      evaluateQuestAnswer(tile.province, tile);
       const coord = tileCoords.get(tile.h3);
       if (coord) {
         flyTo(coord[1], coord[0], 8.8);
       }
     },
-    [tileCoords, flyTo],
+    [tileCoords, flyTo, evaluateQuestAnswer],
   );
 
   // Persist URL hash (debounced)
@@ -278,6 +410,7 @@ export function App() {
         h3: selectedTile?.h3 ?? null,
         basemap,
         hexOpacity,
+        mode: appMode,
       });
     }, 220);
     return () => window.clearTimeout(timer);
@@ -291,9 +424,10 @@ export function App() {
     selectedTile,
     basemap,
     hexOpacity,
+    appMode,
   ]);
 
-  // Global keyboard shortcuts: / to focus search, Esc to close inspector
+  // Global keyboard shortcuts: / to focus search, Esc to close inspector/modals
   useEffect(() => {
     const onKeyDown = (e: KeyboardEvent) => {
       const target = e.target as HTMLElement | null;
@@ -306,6 +440,8 @@ export function App() {
         setSelectedProvince(null);
         setLockedScoreRange(null);
         setHoveredScoreRange(null);
+        setCompareOpen(false);
+        setAlmanacOpen(false);
         searchInputRef.current?.blur();
       }
     };
@@ -377,6 +513,73 @@ export function App() {
         onJumpView={flyTo}
       />
 
+      {/* Unified Top-Left Action Strip */}
+      <div className="fixed left-3 top-[3.4rem] z-20 flex items-center gap-1.5 max-w-[calc(100vw-1.5rem)] overflow-x-auto [scrollbar-width:none] [&::-webkit-scrollbar]:hidden">
+        <button
+          type="button"
+          onClick={handleToggleLeaderboard}
+          aria-pressed={leaderboardOpen}
+          className={`inline-flex items-center gap-1.5 rounded-xl border px-2.5 py-1.5 text-xs font-semibold whitespace-nowrap shadow-xl backdrop-blur-md transition-colors cursor-pointer ${
+            leaderboardOpen
+              ? 'border-[#d4af37] bg-[#1a242d]/95 text-[#f6e3a1]'
+              : 'border-[#d4af37]/50 bg-[#141d24]/92 text-[#f3dca0] hover:border-[#f6e3a1]'
+          }`}
+        >
+          <Trophy className="h-3.5 w-3.5 text-[#d4af37]" />
+          <span>Top 10</span>
+        </button>
+
+        <button
+          type="button"
+          onClick={handleToggleAppMode}
+          aria-pressed={appMode === 'explorer'}
+          title="Chuyển chế độ Học sinh (giải thích dễ hiểu) / Chuyên sâu"
+          className={`inline-flex items-center gap-1.5 rounded-xl border px-2.5 py-1.5 text-xs font-semibold whitespace-nowrap shadow-xl backdrop-blur-md transition-colors cursor-pointer ${
+            appMode === 'explorer'
+              ? 'border-emerald-400/75 bg-emerald-950/90 text-emerald-200'
+              : 'border-[#d4af37]/45 bg-[#141d24]/92 text-slate-200 hover:border-[#d4af37]'
+          }`}
+        >
+          <GraduationCap className="h-3.5 w-3.5 text-[#d4af37]" />
+          <span>{appMode === 'explorer' ? 'Học sinh' : 'Chuyên sâu'}</span>
+        </button>
+
+        <button
+          type="button"
+          onClick={handleToggleQuestPanel}
+          aria-pressed={questPanelOpen}
+          className={`inline-flex items-center gap-1.5 rounded-xl border px-2.5 py-1.5 text-xs font-semibold whitespace-nowrap shadow-xl backdrop-blur-md transition-colors cursor-pointer ${
+            questPanelOpen
+              ? 'border-[#d4af37] bg-[#1a242d]/95 text-[#f6e3a1]'
+              : 'border-[#d4af37]/45 bg-[#141d24]/92 text-slate-200 hover:border-[#d4af37]'
+          }`}
+        >
+          <Award className="h-3.5 w-3.5 text-[#d4af37]" />
+          <span>Nhiệm vụ</span>
+          <span className="rounded bg-[#0b1116]/80 px-1 py-0.2 text-[10px] text-[#f3dca0] tabular-nums">
+            {completedQuests.length}/{DISCOVERY_QUESTS.length}
+          </span>
+        </button>
+
+        <button
+          type="button"
+          onClick={() => setCompareOpen(true)}
+          className="inline-flex items-center gap-1.5 rounded-xl border border-[#d4af37]/45 bg-[#141d24]/92 px-2.5 py-1.5 text-xs font-semibold whitespace-nowrap text-slate-200 shadow-xl backdrop-blur-md hover:border-[#d4af37] hover:text-[#f6e3a1] cursor-pointer"
+        >
+          <Scale className="h-3.5 w-3.5 text-[#d4af37]" />
+          <span>So sánh</span>
+        </button>
+
+        <button
+          type="button"
+          onClick={() => setAlmanacOpen(true)}
+          className="inline-flex items-center gap-1.5 rounded-xl border border-[#d4af37]/45 bg-[#141d24]/92 px-2.5 py-1.5 text-xs font-semibold whitespace-nowrap text-slate-200 shadow-xl backdrop-blur-md hover:border-[#d4af37] hover:text-[#f6e3a1] cursor-pointer"
+        >
+          <BookOpen className="h-3.5 w-3.5 text-[#d4af37]" />
+          <span>Cẩm nang</span>
+        </button>
+      </div>
+
       <Leaderboard
         provinces={provinces}
         activeLayer={activeLayer}
@@ -388,6 +591,20 @@ export function App() {
         }}
         open={leaderboardOpen}
         onToggleOpen={handleToggleLeaderboard}
+      />
+
+      <QuestPanel
+        open={questPanelOpen}
+        onClose={() => setQuestPanelOpen(false)}
+        activeQuestId={activeQuestId}
+        completedIds={completedQuests}
+        feedback={questFeedback}
+        onSelectQuest={(questId) => {
+          setActiveQuestId(questId);
+          setQuestFeedback(null);
+        }}
+        onUseHint={handleUseQuestHint}
+        onResetProgress={handleResetQuests}
       />
 
       <LayerDock
@@ -434,12 +651,30 @@ export function App() {
         tile={selectedTile}
         provinceSummary={activeProvinceSummary}
         nationalAvg={nationalAvg}
+        appMode={appMode}
         legendOpen={legendOpen}
         onFlyProvince={handleSelectProvince}
         onClose={() => {
           setSelectedTile(null);
           setSelectedProvince(null);
         }}
+      />
+
+      <ProvinceCompare
+        open={compareOpen}
+        onClose={() => setCompareOpen(false)}
+        provinces={provinces}
+        appMode={appMode}
+        initialProvinceA={selectedProvince}
+        onFlyProvince={handleSelectProvince}
+      />
+
+      <AlmanacModal
+        open={almanacOpen}
+        onClose={() => setAlmanacOpen(false)}
+        provinces={provinces}
+        totalTiles={tiles.length}
+        totalFeatures={featureIndex.length}
       />
     </main>
   );

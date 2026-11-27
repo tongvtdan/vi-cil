@@ -1,5 +1,5 @@
 import type { MapViewState as DeckMapViewState } from '@deck.gl/core';
-import type { BasemapStyle, HexTile, ProvinceSummary, YieldKey, YieldLayerKey } from '../types/hex';
+import type { AppMode, BasemapStyle, HexTile, ProvinceSummary, YieldKey, YieldLayerKey } from '../types/hex';
 
 export type Rgba = [number, number, number, number];
 
@@ -73,6 +73,14 @@ export interface LayerMeta {
 }
 
 export const YIELD_KEYS: YieldKey[] = ['pop', 'prod', 'food', 'energy', 'trade'];
+
+export const STUDENT_YIELD_LABELS: Record<YieldKey, { label: string; shortLabel: string }> = {
+  pop: { label: 'Dân cư & Đô thị', shortLabel: 'Dân cư' },
+  prod: { label: 'Nhà máy & KCN', shortLabel: 'Nhà máy' },
+  food: { label: 'Lúa gạo & Nông sản', shortLabel: 'Lúa gạo' },
+  energy: { label: 'Điện & Năng lượng', shortLabel: 'Điện lực' },
+  trade: { label: 'Cảng & Sân bay', shortLabel: 'Cảng/Bay' },
+};
 
 export const LAYER_META: Record<YieldLayerKey, LayerMeta> = {
   overview: {
@@ -458,6 +466,7 @@ export interface HashState {
   h3?: string | null;
   basemap?: BasemapStyle;
   hexOpacity?: number;
+  mode?: AppMode;
 }
 
 const VALID_LAYERS: YieldLayerKey[] = ['overview', 'pop', 'prod', 'food', 'energy', 'trade'];
@@ -499,6 +508,9 @@ export function parseHashState(): HashState {
     }
   }
 
+  const m = params.get('m');
+  if (m === 'explorer' || m === 'analyst') out.mode = m;
+
   return out;
 }
 
@@ -512,6 +524,7 @@ export function writeHashState(state: {
   h3: string | null;
   basemap: BasemapStyle;
   hexOpacity: number;
+  mode: AppMode;
 }): void {
   const params = new URLSearchParams();
   params.set('lat', state.latitude.toFixed(3));
@@ -525,6 +538,9 @@ export function writeHashState(state: {
   if (state.basemap !== 'dark' || hoPct !== 100) {
     params.set('bm', state.basemap);
     params.set('ho', String(hoPct));
+  }
+  if (state.mode === 'explorer') {
+    params.set('m', 'explorer');
   }
   const nextHash = `#${params.toString()}`;
   if (window.location.hash !== nextHash) {

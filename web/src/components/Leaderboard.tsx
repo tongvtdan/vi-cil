@@ -42,31 +42,13 @@ export function Leaderboard({
   }, [provinces, activeLayer]);
 
   if (!open) {
-    return (
-      <div className="fixed left-3 top-16 z-20">
-        <button
-          type="button"
-          onClick={onToggleOpen}
-          className="inline-flex items-center gap-2 rounded-xl border border-[#d4af37]/55 bg-[#141d24]/94 px-3 py-1.5 text-xs font-semibold text-[#f3dca0] shadow-xl backdrop-blur-md hover:border-[#f6e3a1] cursor-pointer"
-          aria-label="Mở bảng xếp hạng Top 10"
-        >
-          <Trophy className="h-3.5 w-3.5 text-[#d4af37]" />
-          <span>Top 10</span>
-          <span
-            className="rounded px-1.5 py-0.5 text-[10px] font-semibold bg-[#0b1116]/85"
-            style={{ color: layerMeta.accent }}
-          >
-            {layerMeta.shortLabel}
-          </span>
-        </button>
-      </div>
-    );
+    return null;
   }
 
   return (
     <aside
       aria-label="Bảng xếp hạng Đế chế"
-      className="fixed left-3 top-16 z-20 w-[calc(100vw-1.5rem)] max-w-[272px] rounded-xl border border-[#d4af37]/50 bg-[#141d24]/94 shadow-2xl backdrop-blur-md overflow-hidden"
+      className="fixed left-3 top-[6.25rem] z-20 w-[calc(100vw-1.5rem)] max-w-[272px] rounded-xl border border-[#d4af37]/50 bg-[#141d24]/94 shadow-2xl backdrop-blur-md overflow-hidden"
     >
       <div className="flex items-center justify-between gap-2 border-b border-[#d4af37]/25 px-3 py-2">
         <div className="flex items-center gap-1.5 min-w-0">
@@ -105,7 +87,7 @@ export function Leaderboard({
         </div>
       </div>
 
-      <div className="civ-scroll max-h-[42vh] md:max-h-[calc(100vh-23rem)] overflow-y-auto p-1.5 space-y-1">
+      <div className="civ-scroll max-h-[42vh] md:max-h-[calc(100vh-25rem)] overflow-y-auto p-1.5 space-y-1">
         {topTen.map((prov, idx) => {
           const score = getProvinceLayerScore(prov, activeLayer);
           const isSelected = selectedProvince === prov.province;

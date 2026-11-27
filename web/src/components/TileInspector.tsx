@@ -1,20 +1,84 @@
-import { MapPin, Mountain, Navigation, X } from 'lucide-react';
-import type { HexTile, HexYields, ProvinceSummary, YieldKey } from '../types/hex';
-import { LAYER_META, TERRAIN_LABELS_VI, YIELD_KEYS } from '../utils/mapMeta';
+import { Lightbulb, MapPin, Mountain, Navigation, X } from 'lucide-react';
+import type { AppMode, HexTile, HexYields, ProvinceSummary, YieldKey } from '../types/hex';
+import { LAYER_META, STUDENT_YIELD_LABELS, TERRAIN_LABELS_VI, YIELD_KEYS } from '../utils/mapMeta';
 
 interface TileInspectorProps {
   tile: HexTile | null;
   provinceSummary: ProvinceSummary | null;
   nationalAvg: HexYields;
+  appMode: AppMode;
   legendOpen?: boolean;
   onFlyProvince: (province: string) => void;
   onClose: () => void;
+}
+
+function buildCausalReasons(
+  tile: HexTile | null,
+  provinceSummary: ProvinceSummary | null,
+  yields: HexYields,
+  regionName: string,
+): string[] {
+  const reasons: string[] = [];
+  const allFeatures = [
+    ...(tile?.features ?? []),
+    ...(provinceSummary?.topFeatures ?? []),
+  ].join(' ').toLowerCase();
+
+  if (tile?.archipelago) {
+    reasons.push(
+      `${tile.archipelago} là vùng biển đảo tiền tiêu trên Biển Đông, có giá trị chiến lược về giao thương hàng hải và ngư trường.`,
+    );
+  }
+  if (yields.food >= 70) {
+    reasons.push(
+      `Điểm Lúa gạo cao (${yields.food}/100) nhờ địa hình ${regionName} nhiều phù sa màu mỡ, đất bằng phẳng và mạng lưới sông ngòi–kênh rạch dày đặc.`,
+    );
+  }
+  if (yields.energy >= 55) {
+    if (allFeatures.includes('thủy điện') || allFeatures.includes('thuỷ điện')) {
+      reasons.push(
+        `Điểm Điện lực đạt ${yields.energy}/100 nhờ địa hình dốc kết hợp sông lớn thuận lợi xây dựng nhà máy thủy điện.`,
+      );
+    } else if (allFeatures.includes('mặt trời') || allFeatures.includes('gió')) {
+      reasons.push(
+        `Điểm Điện lực đạt ${yields.energy}/100 nhờ bức xạ nắng và gió ven biển mạnh, tập trung các trang trại điện mặt trời & điện gió.`,
+      );
+    } else {
+      reasons.push(
+        `Điểm Điện lực đạt ${yields.energy}/100 nhờ có nguồn phát điện và lưới truyền tải công suất lớn trong khu vực.`,
+      );
+    }
+  }
+  if (yields.prod >= 55) {
+    reasons.push(
+      `Điểm Nhà máy & KCN cao (${yields.prod}/100) do tập trung nhiều khu công nghiệp, cụm sản xuất và trục giao thông hàng hóa.`,
+    );
+  }
+  if (yields.trade >= 45) {
+    reasons.push(
+      `Điểm Cảng & Sân bay đạt ${yields.trade}/100 nhờ kết nối gần cảng biển, sân bay, cửa khẩu hoặc cao tốc liên vùng.`,
+    );
+  }
+  if (yields.pop >= 65) {
+    reasons.push(
+      `Mật độ Dân cư cao (${yields.pop}/100) phản ánh vùng đô thị hóa nhanh hoặc vùng đồng bằng đông đúc dân sinh sống.`,
+    );
+  }
+
+  if (reasons.length === 0) {
+    const terrainLabel = tile ? (TERRAIN_LABELS_VI[tile.terrain] ?? tile.terrain) : regionName;
+    reasons.push(
+      `Vùng có địa hình ${terrainLabel.toLowerCase()} tại ${regionName}, mật độ công trình hạ tầng công nghiệp còn thưa nên giữ cảnh quan tự nhiên.`,
+    );
+  }
+  return reasons.slice(0, 3);
 }
 
 export function TileInspector({
   tile,
   provinceSummary,
   nationalAvg,
+  appMode,
   legendOpen = false,
   onFlyProvince,
   onClose,
@@ -118,6 +182,8 @@ export function TileInspector({
           <div className="grid grid-cols-5 gap-1.5">
             {YIELD_KEYS.map((key: YieldKey) => {
               const meta = LAYER_META[key];
+              const shortLabel =
+                appMode === 'explorer' ? STUDENT_YIELD_LABELS[key].shortLabel : meta.shortLabel;
               const val = displayYields[key];
               const delta = Math.round(val - nationalAvg[key]);
               const rank = provinceSummary?.ranks[key];
@@ -126,7 +192,7 @@ export function TileInspector({
                   key={key}
                   className="rounded-lg border border-slate-700/80 bg-[#1a242d] px-1 py-2 text-center"
                 >
-                  <div className="text-[10px] text-slate-300 truncate">{meta.shortLabel}</div>
+                  <div className="text-[10px] text-slate-300 truncate">{shortLabel}</div>
                   <div
                     className="text-sm font-bold tabular-nums mt-0.5"
                     style={{ color: meta.accent }}
@@ -153,11 +219,13 @@ export function TileInspector({
         <div className="space-y-2">
           {YIELD_KEYS.map((key: YieldKey) => {
             const meta = LAYER_META[key];
+            const barLabel =
+              appMode === 'explorer' ? STUDENT_YIELD_LABELS[key].label : meta.label;
             const val = displayYields[key];
             return (
               <div key={key}>
                 <div className="flex justify-between text-[11px] mb-1">
-                  <span className="text-slate-200">{meta.label}</span>
+                  <span className="text-slate-200">{barLabel}</span>
                   <span className="font-semibold tabular-nums" style={{ color: meta.accent }}>
                     {val}/100
                   </span>
@@ -172,6 +240,26 @@ export function TileInspector({
             );
           })}
         </div>
+
+        {/* Explorer Mode Causal Explanation */}
+        {appMode === 'explorer' && (
+          <div className="rounded-lg border border-emerald-500/40 bg-emerald-950/25 p-3 space-y-1.5">
+            <div className="flex items-center gap-1.5 text-xs font-semibold text-emerald-300">
+              <Lightbulb className="h-3.5 w-3.5 text-[#d4af37] shrink-0" />
+              <span>Vì sao vùng này đạt điểm này?</span>
+            </div>
+            <ul className="space-y-1 text-[11px] leading-relaxed text-slate-200">
+              {buildCausalReasons(tile, provinceSummary, displayYields, regionName).map(
+                (reason, idx) => (
+                  <li key={idx} className="flex items-start gap-1.5">
+                    <span className="text-[#d4af37] mt-0.5">•</span>
+                    <span>{reason}</span>
+                  </li>
+                ),
+              )}
+            </ul>
+          </div>
+        )}
 
         {/* Real OSM Features in Tile */}
         {tile && (
