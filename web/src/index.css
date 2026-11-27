@@ -1,0 +1,54 @@
+@import "tailwindcss";
+@import "maplibre-gl/dist/maplibre-gl.css";
+
+:root {
+  color-scheme: dark;
+  accent-color: #d4af37;
+  --bg-sea: #0b1116;
+  --bg-panel: #141d24;
+  --bg-card: #1a242d;
+  --accent-gold: #d4af37;
+  --accent-gold-soft: rgba(212, 175, 55, 0.25);
+}
+
+html,
+body,
+#root {
+  margin: 0;
+  width: 100%;
+  height: 100%;
+  overflow: hidden;
+  background-color: var(--bg-sea);
+  font-family: 'Be Vietnam Pro', system-ui, -apple-system, sans-serif;
+}
+
+.font-display {
+  font-family: 'Cinzel', 'Be Vietnam Pro', serif;
+}
+
+.civ-scroll {
+  --scrollbar-thumb: #6b7b8c;
+  --scrollbar-track: #141d24;
+  scrollbar-color: var(--scrollbar-thumb) var(--scrollbar-track);
+  scrollbar-width: auto;
+}
+
+@supports not (scrollbar-color: auto) {
+  .civ-scroll {
+    scrollbar-width: auto;
+  }
+
+  .civ-scroll::-webkit-scrollbar {
+    width: 10px;
+    height: 10px;
+  }
+
+  .civ-scroll::-webkit-scrollbar-thumb {
+    background: var(--scrollbar-thumb);
+    border-radius: 9999px;
+  }
+
+  .civ-scroll::-webkit-scrollbar-track {
+    background: var(--scrollbar-track);
+  }
+}
