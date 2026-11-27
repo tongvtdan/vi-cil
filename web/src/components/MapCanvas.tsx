@@ -2,19 +2,31 @@ import { useEffect, useMemo, useRef, useState } from 'react';
 import maplibregl from 'maplibre-gl';
 import DeckGL from '@deck.gl/react';
 import { WebMercatorViewport, type PickingInfo } from '@deck.gl/core';
-import { ScatterplotLayer, TextLayer } from '@deck.gl/layers';
+import { IconLayer, PathLayer, TextLayer } from '@deck.gl/layers';
 import { H3HexagonLayer } from '@deck.gl/geo-layers';
+import { cellToParent, gridDisk } from 'h3-js';
 import type { BasemapStyle, HexTile, ProvinceSummary, YieldLayerKey } from '../types/hex';
+import {
+  CIV_SPRITES,
+  classifyFeatureSprite,
+  type CivSpriteId,
+} from '../utils/civSprites';
 import {
   BASEMAP_OPTIONS,
   LAYER_META,
   MAJOR_CITIES,
   SOVEREIGNTY_LABELS,
   TERRAIN_LABELS_VI,
+  VIETNAM_HIGHWAYS,
+  VIETNAM_RAILWAYS,
+  VIETNAM_REGIONS,
+  VIETNAM_WONDERS,
   getHexFillColor,
   getTileScore,
   type MapViewState,
+  type RegionLabel,
   type SovereigntyLabel,
+  type WonderLandmark,
 } from '../utils/mapMeta';
 
 const BASEMAP_LAYER_IDS: Record<BasemapStyle, string> = {
@@ -78,9 +90,9 @@ function createBasemapStyle(initialBasemap: BasemapStyle): maplibregl.StyleSpeci
         source: 'esri-dark-gray',
         layout: { visibility: initialBasemap === 'dark' ? 'visible' : 'none' },
         paint: {
-          'raster-opacity': 0.9,
-          'raster-brightness-max': 0.8,
-          'raster-contrast': 0.15,
+          'raster-opacity': 0.28,
+          'raster-brightness-max': 0.55,
+          'raster-contrast': 0.25,
         },
       },
       {
@@ -128,11 +140,30 @@ function applyBasemapVisibility(map: maplibregl.Map, style: BasemapStyle): void 
   }
 }
 
-interface InfraDot {
+interface TerrainSpriteDatum {
   position: [number, number];
+  sprite: CivSpriteId;
+  size: number;
+}
+
+interface ResourceBadgeDatum {
+  position: [number, number];
+  sprite: CivSpriteId;
   name: string;
-  province: string;
-  tile: HexTile;
+  parent5: string;
+}
+
+interface BathymetryHex {
+  h3: string;
+  ring: 1 | 2;
+}
+
+function tileHashUnit(h3: string): number {
+  let h = 5381;
+  for (let i = 0; i < h3.length; i++) {
+    h = (h * 33) ^ h3.charCodeAt(i);
+  }
+  return (h >>> 0) / 4294967295;
 }
 
 interface MapCanvasProps {
@@ -254,25 +285,142 @@ export function MapCanvas({
     });
   }, [viewState.longitude, viewState.latitude, viewState.zoom, viewState.bearing, viewState.pitch]);
 
-  const infraDots = useMemo<InfraDot[]>(() => {
-    const out: InfraDot[] = [];
+  const coastalRings = useMemo<BathymetryHex[]>(() => {
+    if (tiles.length === 0) return [];
+    const landSet = new Set(tiles.map((t) => t.h3));
+    const ring1Set = new Set<string>();
+    for (const tile of tiles) {
+      const neighbors = gridDisk(tile.h3, 1);
+      for (const n of neighbors) {
+        if (!landSet.has(n)) ring1Set.add(n);
+      }
+    }
+    const ring2Set = new Set<string>();
+    for (const cell of ring1Set) {
+      const neighbors = gridDisk(cell, 1);
+      for (const n of neighbors) {
+        if (!landSet.has(n) && !ring1Set.has(n)) ring2Set.add(n);
+      }
+    }
+    const out: BathymetryHex[] = [];
+    for (const h3 of ring2Set) out.push({ h3, ring: 2 });
+    for (const h3 of ring1Set) out.push({ h3, ring: 1 });
+    return out;
+  }, [tiles]);
+
+  const terrainSprites = useMemo<TerrainSpriteDatum[]>(() => {
+    const out: TerrainSpriteDatum[] = [];
+    for (const tile of tiles) {
+      const coord = tileCoords.get(tile.h3);
+      if (!coord) continue;
+      const r = tileHashUnit(tile.h3);
+      let sprite: CivSpriteId | null = null;
+      let size = 6800;
+
+      if (tile.terrain === 'urban' || tile.yields.pop >= 84) {
+        sprite = tile.yields.pop >= 82 ? 'city_mega' : 'city_town';
+        size = tile.yields.pop >= 82 ? 8400 : 7500;
+      } else if (tile.terrain === 'mountain' || tile.elev >= 650) {
+        if (tile.elev >= 880 || r < 0.36) {
+          sprite = 'mountain';
+          size = 7800;
+        } else if (r < 0.78) {
+          sprite = 'forest';
+          size = 6900;
+        } else {
+          sprite = 'hills';
+          size = 6900;
+        }
+      } else if (tile.terrain === 'highland') {
+        if (r < 0.44) sprite = 'forest';
+        else if (r < 0.74) sprite = 'hills';
+        else if (r < 0.9) sprite = 'farmland';
+        size = 6800;
+      } else if (tile.terrain === 'delta') {
+        if (tile.yields.pop >= 72) {
+          sprite = 'city_town';
+          size = 7100;
+        } else if (r < 0.68) {
+          sprite = 'farmland';
+          size = 7000;
+        } else if (r < 0.82) {
+          sprite = 'forest';
+          size = 6400;
+        }
+      } else {
+        if (tile.yields.pop >= 74) {
+          sprite = 'city_town';
+          size = 7100;
+        } else if (r < 0.36) {
+          sprite = 'forest';
+          size = 6700;
+        } else if (r < 0.68) {
+          sprite = 'farmland';
+          size = 6800;
+        } else if (r < 0.82) {
+          sprite = 'hills';
+          size = 6500;
+        }
+      }
+
+      if (sprite) {
+        out.push({
+          position: [coord[1], coord[0]],
+          sprite,
+          size,
+        });
+      }
+    }
+    return out;
+  }, [tiles, tileCoords]);
+
+  const { fullBadges, regionalBadges } = useMemo(() => {
+    const full: ResourceBadgeDatum[] = [];
+    const regional: ResourceBadgeDatum[] = [];
+    const seenParents = new Set<string>();
     for (const tile of tiles) {
       if (tile.features.length === 0) continue;
       const coord = tileCoords.get(tile.h3);
       if (!coord) continue;
-      out.push({
+      const sprite = classifyFeatureSprite(tile.features[0]);
+      if (!sprite) continue;
+      const parent5 = cellToParent(tile.h3, 5);
+      const item: ResourceBadgeDatum = {
         position: [coord[1], coord[0]],
+        sprite,
         name: tile.features[0],
-        province: tile.province,
-        tile,
-      });
+        parent5,
+      };
+      full.push(item);
+      const dedupeKey = `${parent5}::${sprite}`;
+      if (!seenParents.has(dedupeKey)) {
+        seenParents.add(dedupeKey);
+        regional.push(item);
+      }
     }
-    return out;
+    return { fullBadges: full, regionalBadges: regional };
   }, [tiles, tileCoords]);
 
   const layers = useMemo(() => {
     const selectedH3 = selectedTile?.h3 ?? null;
     const hoveredH3 = hovered?.tile.h3 ?? null;
+
+    const coastalLayer =
+      basemap === 'dark'
+        ? new H3HexagonLayer<BathymetryHex>({
+            id: 'vn-coastal-bathymetry',
+            data: coastalRings,
+            pickable: false,
+            filled: true,
+            stroked: true,
+            extruded: false,
+            getHexagon: (d) => d.h3,
+            getFillColor: (d) => (d.ring === 1 ? [44, 114, 156, 232] : [26, 74, 112, 196]),
+            getLineColor: (d) => (d.ring === 1 ? [84, 162, 206, 95] : [38, 96, 140, 65]),
+            lineWidthUnits: 'pixels',
+            getLineWidth: 1,
+          })
+        : null;
 
     const hexLayer = new H3HexagonLayer<HexTile>({
       id: 'vn-h3-hex-grid',
@@ -281,7 +429,7 @@ export function MapCanvas({
       opacity: hexOpacity,
       pickable: hexOpacity > 0,
       autoHighlight: true,
-      highlightColor: [212, 175, 55, 70],
+      highlightColor: [255, 244, 194, 55],
       filled: true,
       stroked: true,
       extruded: is3D,
@@ -291,18 +439,24 @@ export function MapCanvas({
         getHexFillColor(d, activeLayer, d.h3 === selectedH3, selectedProvince, scoreRange),
       getElevation: (d) => getTileScore(d, activeLayer),
       getLineColor: (d) => {
-        if (d.h3 === selectedH3) return [255, 255, 255, 255];
-        if (d.h3 === hoveredH3) return [246, 227, 161, 240];
-        if (selectedProvince && d.province === selectedProvince) return [212, 175, 55, 190];
-        if (d.archipelago) return [212, 175, 55, 160];
-        return [15, 24, 34, 110];
+        if (d.h3 === selectedH3) return [246, 212, 102, 255];
+        if (d.h3 === hoveredH3) return [255, 250, 224, 255];
+        if (selectedProvince && d.province === selectedProvince) return [244, 208, 102, 220];
+        if (scoreRange) {
+          const score = getTileScore(d, activeLayer);
+          if (score >= scoreRange[0] && score <= scoreRange[1]) {
+            return [246, 227, 161, 140];
+          }
+        }
+        if (d.archipelago) return [246, 227, 161, 185];
+        return activeLayer === 'overview' ? [24, 40, 28, 72] : [18, 28, 38, 105];
       },
       lineWidthUnits: 'pixels',
       getLineWidth: (d) => {
-        if (d.h3 === selectedH3) return 2.5;
-        if (d.h3 === hoveredH3) return 2;
-        if (selectedProvince && d.province === selectedProvince) return 1.2;
-        return 0.7;
+        if (d.h3 === selectedH3) return 3;
+        if (d.h3 === hoveredH3) return 2.2;
+        if (selectedProvince && d.province === selectedProvince) return 1.4;
+        return 0.8;
       },
       onHover: (info: PickingInfo<HexTile>) => {
         if (info.object) {
@@ -325,7 +479,14 @@ export function MapCanvas({
           scoreRange?.[1] ?? -1,
         ],
         getElevation: [activeLayer],
-        getLineColor: [selectedH3, hoveredH3, selectedProvince],
+        getLineColor: [
+          selectedH3,
+          hoveredH3,
+          selectedProvince,
+          activeLayer,
+          scoreRange?.[0] ?? -1,
+          scoreRange?.[1] ?? -1,
+        ],
         getLineWidth: [selectedH3, hoveredH3, selectedProvince],
       },
       transitions: {
@@ -334,21 +495,134 @@ export function MapCanvas({
       },
     });
 
-    const infraLayer = showInfra
-      ? new ScatterplotLayer<InfraDot>({
-          id: 'vn-infra-pins',
-          data: infraDots,
+    const terrainSpriteLayer =
+      hexOpacity > 0 && !is3D
+        ? new IconLayer<TerrainSpriteDatum>({
+            id: 'vn-terrain-sprites',
+            data: terrainSprites,
+            pickable: false,
+            opacity: activeLayer === 'overview' ? Math.min(1, hexOpacity) : Math.min(0.45, hexOpacity),
+            getPosition: (d) => d.position,
+            getIcon: (d) => CIV_SPRITES[d.sprite],
+            sizeUnits: 'meters',
+            getSize: (d) => d.size,
+            sizeMinPixels: 8,
+            sizeMaxPixels: 54,
+            alphaCutoff: 0.05,
+          })
+        : null;
+
+    const highwayOutlineLayer = showInfra
+      ? new PathLayer<[number, number][]>({
+          id: 'vn-highways-outline',
+          data: VIETNAM_HIGHWAYS,
           pickable: false,
-          getPosition: (d) => d.position,
-          getRadius: 2400,
-          radiusMinPixels: 2.2,
-          radiusMaxPixels: 5.5,
-          getFillColor: [246, 227, 161, 200],
-          getLineColor: [11, 17, 22, 220],
-          stroked: true,
-          lineWidthMinPixels: 1,
+          getPath: (d) => d,
+          getColor: [74, 52, 32, 215],
+          widthUnits: 'pixels',
+          getWidth: viewState.zoom >= 6.5 ? 4.8 : 2.8,
+          capRounded: true,
+          jointRounded: true,
         })
       : null;
+
+    const highwayCoreLayer = showInfra
+      ? new PathLayer<[number, number][]>({
+          id: 'vn-highways-core',
+          data: VIETNAM_HIGHWAYS,
+          pickable: false,
+          getPath: (d) => d,
+          getColor: [236, 218, 172, 240],
+          widthUnits: 'pixels',
+          getWidth: viewState.zoom >= 6.5 ? 2.5 : 1.4,
+          capRounded: true,
+          jointRounded: true,
+        })
+      : null;
+
+    const railwayLayer = showInfra
+      ? new PathLayer<[number, number][]>({
+          id: 'vn-railways',
+          data: VIETNAM_RAILWAYS,
+          pickable: false,
+          getPath: (d) => d,
+          getColor: [62, 42, 30, 225],
+          widthUnits: 'pixels',
+          getWidth: viewState.zoom >= 6.5 ? 2.0 : 1.1,
+          capRounded: true,
+        })
+      : null;
+
+    const activeBadges = viewState.zoom >= 6.8 ? fullBadges : regionalBadges;
+    const resourceBadgeLayer =
+      showInfra && viewState.zoom >= 5.0
+        ? new IconLayer<ResourceBadgeDatum>({
+            id: 'vn-resource-badges',
+            data: activeBadges,
+            pickable: false,
+            getPosition: (d) => d.position,
+            getIcon: (d) => CIV_SPRITES[d.sprite],
+            sizeUnits: 'pixels',
+            getSize: viewState.zoom >= 6.8 ? 22 : 16,
+            sizeMinPixels: 14,
+            sizeMaxPixels: 24,
+            alphaCutoff: 0.05,
+          })
+        : null;
+
+    const visibleWonders = VIETNAM_WONDERS.filter((w) => viewState.zoom >= w.minZoom);
+    const wonderIconLayer = new IconLayer<WonderLandmark>({
+      id: 'vn-wonder-icons',
+      data: visibleWonders,
+      pickable: false,
+      getPosition: (d) => d.position,
+      getIcon: (d) => CIV_SPRITES[d.sprite],
+      sizeUnits: 'pixels',
+      getSize: viewState.zoom >= 6.5 ? 40 : 30,
+      alphaCutoff: 0.05,
+    });
+
+    const wonderLabelLayer = new TextLayer<WonderLandmark>({
+      id: 'vn-wonder-labels',
+      data: visibleWonders,
+      pickable: false,
+      getPosition: (d) => d.position,
+      getText: (d) => d.name,
+      getSize: 11,
+      getColor: [246, 227, 161, 255],
+      getPixelOffset: [0, 12],
+      fontFamily: '"Be Vietnam Pro", system-ui, sans-serif',
+      fontWeight: 600,
+      characterSet: 'auto',
+      background: true,
+      getBackgroundColor: [18, 26, 36, 232],
+      getBorderColor: [212, 175, 55, 190],
+      getBorderWidth: 1,
+      backgroundPadding: [6, 3],
+      getTextAnchor: 'middle',
+      getAlignmentBaseline: 'top',
+    });
+
+    const regionLabelLayer =
+      viewState.zoom < 7.4
+        ? new TextLayer<RegionLabel>({
+            id: 'vn-region-labels',
+            data: VIETNAM_REGIONS,
+            pickable: false,
+            getPosition: (d) => d.position,
+            getText: (d) => d.text,
+            getAngle: (d) => d.angle,
+            getSize: viewState.zoom >= 6.0 ? 14 : 12,
+            getColor: [246, 234, 198, 210],
+            fontFamily: '"Cinzel", "Be Vietnam Pro", serif',
+            fontWeight: 700,
+            characterSet: 'auto',
+            outlineWidth: 4,
+            outlineColor: [14, 24, 34, 220],
+            getTextAnchor: 'middle',
+            getAlignmentBaseline: 'center',
+          })
+        : null;
 
     const sovereigntyLayer = new TextLayer<SovereigntyLabel>({
       id: 'vn-sovereignty-labels',
@@ -368,14 +642,31 @@ export function MapCanvas({
       lineHeight: 1.25,
     });
 
-    return [hexLayer, infraLayer, sovereigntyLayer].filter(Boolean);
+    return [
+      coastalLayer,
+      hexLayer,
+      terrainSpriteLayer,
+      highwayOutlineLayer,
+      highwayCoreLayer,
+      railwayLayer,
+      resourceBadgeLayer,
+      wonderIconLayer,
+      wonderLabelLayer,
+      regionLabelLayer,
+      sovereigntyLayer,
+    ].filter(Boolean);
   }, [
     tiles,
-    infraDots,
+    coastalRings,
+    terrainSprites,
+    fullBadges,
+    regionalBadges,
+    basemap,
     activeLayer,
     hexOpacity,
     is3D,
     showInfra,
+    viewState.zoom,
     selectedTile,
     selectedProvince,
     scoreRange,
@@ -411,7 +702,7 @@ export function MapCanvas({
               )
             : Math.round(summary.avgYields[activeLayer])
           : null;
-        return { ...city, x, y, score };
+        return { ...city, x, y, score, yields: summary?.avgYields ?? null };
       })
       .filter(
         (b) =>
@@ -456,11 +747,12 @@ export function MapCanvas({
         style={{ position: 'absolute', inset: '0' }}
       />
 
-      {/* Civ-style City Banners */}
+      {/* Civ VI-style City Banners */}
       {showBanners && (
         <div className="absolute inset-0 pointer-events-none z-10 overflow-hidden">
           {projectedBanners.map((city) => {
             const isActive = selectedProvince === city.province;
+            const showExpanded = viewState.zoom >= 6.4 && city.yields !== null;
             return (
               <button
                 key={city.name}
@@ -469,22 +761,59 @@ export function MapCanvas({
                 style={{
                   transform: `translate(${Math.round(city.x)}px, ${Math.round(city.y)}px) translate(-50%, -100%)`,
                 }}
-                className={`pointer-events-auto absolute top-0 left-0 inline-flex items-center gap-1.5 rounded-md border px-2 py-0.5 text-[11px] font-medium shadow-lg transition-colors cursor-pointer ${
-                  isActive
-                    ? 'bg-[#222f3b]/95 border-[#f6e3a1] text-[#f6e3a1]'
-                    : 'bg-[#141d24]/90 border-[#d4af37]/60 text-slate-100 hover:border-[#f6e3a1]'
-                }`}
+                className="pointer-events-auto absolute top-0 left-0 flex flex-col items-center cursor-pointer group"
               >
-                <span className="h-2 w-2 rounded-full bg-[#d4af37] shrink-0" />
-                <span className="whitespace-nowrap">{city.name}</span>
-                {city.score !== null && (
-                  <span
-                    className="rounded px-1 py-0.2 text-[10px] font-semibold tabular-nums bg-[#0b1116]/80"
-                    style={{ color: layerAccent }}
-                  >
-                    {city.score}
+                {showExpanded && (
+                  <span className="rounded-t border border-b-0 border-[#9c8048] bg-[#1a232e]/95 px-2 py-0.5 text-[9px] font-bold tracking-[0.12em] text-[#f3dca0] shadow">
+                    {city.role}
                   </span>
                 )}
+                <div
+                  className={`flex flex-col overflow-hidden rounded-md border shadow-[0_4px_14px_rgba(0,0,0,0.65)] transition-colors ${
+                    isActive
+                      ? 'border-[#f6e3a1] bg-[#1e2a38]/96'
+                      : 'border-[#9c8048] bg-[#151d27]/95 group-hover:border-[#f6e3a1]'
+                  }`}
+                >
+                  <div className="flex items-center">
+                    {city.score !== null && (
+                      <span
+                        className="flex items-center gap-0.5 px-1.5 py-0.5 text-[10px] font-bold text-white tabular-nums"
+                        style={{ backgroundColor: city.badgeColor }}
+                      >
+                        <span>{city.score}</span>
+                        <span className="text-[8px] opacity-85">▲</span>
+                      </span>
+                    )}
+                    <span className="font-display px-2 py-0.5 text-[11px] font-bold tracking-wider text-slate-100 uppercase whitespace-nowrap group-hover:text-[#f6e3a1]">
+                      {city.name}
+                    </span>
+                  </div>
+                  {showExpanded && city.yields && (
+                    <div className="flex items-center justify-center gap-2 border-t border-[#9c8048]/35 bg-[#0e151d]/95 px-2 py-0.5 text-[9px] font-semibold tabular-nums">
+                      <span className="inline-flex items-center gap-0.5 text-amber-300">
+                        <span className="h-1.5 w-1.5 rounded-full bg-amber-400" />
+                        {Math.round(city.yields.pop)}
+                      </span>
+                      <span className="inline-flex items-center gap-0.5 text-orange-300">
+                        <span className="h-1.5 w-1.5 rounded-full bg-orange-500" />
+                        {Math.round(city.yields.prod)}
+                      </span>
+                      <span className="inline-flex items-center gap-0.5 text-emerald-300">
+                        <span className="h-1.5 w-1.5 rounded-full bg-emerald-400" />
+                        {Math.round(city.yields.food)}
+                      </span>
+                      <span className="inline-flex items-center gap-0.5 text-cyan-300">
+                        <span className="h-1.5 w-1.5 rounded-full bg-cyan-400" />
+                        {Math.round(city.yields.energy)}
+                      </span>
+                      <span className="inline-flex items-center gap-0.5 text-purple-300">
+                        <span className="h-1.5 w-1.5 rounded-full bg-purple-400" />
+                        {Math.round(city.yields.trade)}
+                      </span>
+                    </div>
+                  )}
+                </div>
               </button>
             );
           })}

@@ -17,11 +17,11 @@ export interface BasemapOption {
 export const BASEMAP_OPTIONS: BasemapOption[] = [
   {
     key: 'dark',
-    label: 'Chiến thuật (Tối)',
-    shortLabel: 'Chiến thuật',
-    description: 'Nền tối cổ điển làm nổi bật lưới H3',
-    bgColor: '#0b1116',
-    swatchStyle: 'linear-gradient(135deg, #0b1116 0%, #1c2a36 60%, #d4af37 100%)',
+    label: 'Civilization (usaciv)',
+    shortLabel: 'Civilization',
+    description: 'Đại dương xanh thẳm, thềm lục địa H3 & địa hình 2.5D',
+    bgColor: '#122b44',
+    swatchStyle: 'linear-gradient(135deg, #122b44 0%, #2d729c 38%, #6d9c49 72%, #d4af37 100%)',
   },
   {
     key: 'satellite',
@@ -171,14 +171,23 @@ export const TERRAIN_LABELS_VI: Record<string, string> = {
 };
 
 const TERRAIN_BASE_COLORS: Record<string, [number, number, number]> = {
-  urban: [196, 152, 52],
-  delta: [42, 128, 78],
-  coastal: [34, 112, 128],
-  highland: [118, 106, 54],
-  mountain: [52, 78, 74],
-  plains: [74, 118, 82],
-  island: [38, 148, 168],
+  urban: [154, 144, 122],
+  delta: [130, 168, 76],
+  coastal: [108, 152, 86],
+  highland: [158, 146, 86],
+  mountain: [96, 114, 88],
+  plains: [96, 146, 72],
+  island: [92, 158, 90],
 };
+
+function hashH3(h3: string): number {
+  let h = 2166136261;
+  for (let i = 0; i < h3.length; i++) {
+    h ^= h3.charCodeAt(i);
+    h = Math.imul(h, 16777619);
+  }
+  return (h >>> 0) / 4294967295;
+}
 
 export interface SovereigntyLabel {
   text: string;
@@ -213,19 +222,133 @@ export interface CityBannerTarget {
   province: string;
   position: [number, number];
   minZoom: number;
+  role: string;
+  badgeColor: string;
 }
 
 export const MAJOR_CITIES: CityBannerTarget[] = [
-  { name: 'Hà Nội', province: 'Hà Nội', position: [105.8342, 21.0278], minZoom: 4 },
-  { name: 'TP. Hồ Chí Minh', province: 'TP. Hồ Chí Minh', position: [106.6297, 10.8231], minZoom: 4 },
-  { name: 'Đà Nẵng', province: 'Đà Nẵng', position: [108.2022, 16.0544], minZoom: 4 },
-  { name: 'Hải Phòng', province: 'Hải Phòng', position: [106.6881, 20.8449], minZoom: 4 },
-  { name: 'Cần Thơ', province: 'Cần Thơ', position: [105.7469, 10.0452], minZoom: 4 },
-  { name: 'Huế', province: 'Thừa Thiên Huế', position: [107.5909, 16.4637], minZoom: 5.8 },
-  { name: 'Nha Trang', province: 'Khánh Hòa', position: [109.1967, 12.2388], minZoom: 5.8 },
-  { name: 'Buôn Ma Thuột', province: 'Đắk Lắk', position: [108.0378, 12.6667], minZoom: 5.8 },
-  { name: 'Hạ Long', province: 'Quảng Ninh', position: [107.0428, 20.9517], minZoom: 6.0 },
-  { name: 'Vinh', province: 'Nghệ An', position: [105.6813, 18.6796], minZoom: 6.0 },
+  { name: 'Hà Nội', province: 'Hà Nội', position: [105.8342, 21.0278], minZoom: 4, role: 'THỦ ĐÔ', badgeColor: '#0e7490' },
+  { name: 'TP. Hồ Chí Minh', province: 'TP. Hồ Chí Minh', position: [106.6297, 10.8231], minZoom: 4, role: 'SIÊU ĐÔ THỊ', badgeColor: '#0f766e' },
+  { name: 'Đà Nẵng', province: 'Đà Nẵng', position: [108.2022, 16.0544], minZoom: 4, role: 'TRUNG TÂM MIỀN TRUNG', badgeColor: '#0284c7' },
+  { name: 'Hải Phòng', province: 'Hải Phòng', position: [106.6881, 20.68], minZoom: 5.8, role: 'CẢNG BIỂN BẮC', badgeColor: '#15803d' },
+  { name: 'Cần Thơ', province: 'Cần Thơ', position: [105.7469, 10.0452], minZoom: 4, role: 'VỰA LÚA NAM BỘ', badgeColor: '#16a34a' },
+  { name: 'Huế', province: 'Thừa Thiên Huế', position: [107.5909, 16.4637], minZoom: 5.8, role: 'CỐ ĐÔ', badgeColor: '#7e22ce' },
+  { name: 'Nha Trang', province: 'Khánh Hòa', position: [109.1967, 12.2388], minZoom: 5.8, role: 'DU LỊCH BIỂN', badgeColor: '#0369a1' },
+  { name: 'Buôn Ma Thuột', province: 'Đắk Lắk', position: [108.0378, 12.6667], minZoom: 5.8, role: 'TÂY NGUYÊN', badgeColor: '#b45309' },
+  { name: 'Hạ Long', province: 'Quảng Ninh', position: [107.32, 21.04], minZoom: 6.2, role: 'VỊNH DI SẢN', badgeColor: '#0f766e' },
+  { name: 'Vinh', province: 'Nghệ An', position: [105.6813, 18.6796], minZoom: 6.0, role: 'BẮC TRUNG BỘ', badgeColor: '#b91c1c' },
+];
+
+export interface RegionLabel {
+  text: string;
+  position: [number, number];
+  angle: number;
+}
+
+export const VIETNAM_REGIONS: RegionLabel[] = [
+  { text: 'TÂY BẮC', position: [103.85, 21.65], angle: -18 },
+  { text: 'ĐÔNG BẮC', position: [106.15, 22.15], angle: 10 },
+  { text: 'ĐỒNG BẰNG SÔNG HỒNG', position: [106.1, 20.55], angle: -8 },
+  { text: 'BẮC TRUNG BỘ', position: [105.65, 18.15], angle: -52 },
+  { text: 'DUYÊN HẢI NAM TRUNG BỘ', position: [108.75, 13.75], angle: -65 },
+  { text: 'TÂY NGUYÊN', position: [108.05, 13.45], angle: -5 },
+  { text: 'ĐÔNG NAM BỘ', position: [106.95, 11.35], angle: 12 },
+  { text: 'ĐỒNG BẰNG SÔNG CỬU LONG', position: [105.45, 9.75], angle: 8 },
+];
+
+export interface WonderLandmark {
+  name: string;
+  position: [number, number];
+  sprite: 'wonder_landmark' | 'wonder_lighthouse';
+  minZoom: number;
+}
+
+export const VIETNAM_WONDERS: WonderLandmark[] = [
+  { name: 'Tháp Rùa', position: [105.852, 21.028], sprite: 'wonder_landmark', minZoom: 5.6 },
+  { name: 'Vịnh Hạ Long', position: [107.12, 20.88], sprite: 'wonder_landmark', minZoom: 5.5 },
+  { name: 'Kinh thành Huế', position: [107.578, 16.469], sprite: 'wonder_landmark', minZoom: 5.6 },
+  { name: 'Cầu Rồng', position: [108.227, 16.061], sprite: 'wonder_landmark', minZoom: 5.8 },
+  { name: 'Landmark 81', position: [106.722, 10.795], sprite: 'wonder_landmark', minZoom: 5.6 },
+  { name: 'Cột mốc Hoàng Sa', position: [112.0, 16.25], sprite: 'wonder_lighthouse', minZoom: 6.2 },
+  { name: 'Hải đăng Trường Sa', position: [114.5, 9.75], sprite: 'wonder_lighthouse', minZoom: 6.2 },
+];
+
+export const VIETNAM_HIGHWAYS: [number, number][][] = [
+  // Trục Bắc - Nam (QL1A / CT01)
+  [
+    [106.72, 21.95],
+    [106.35, 21.35],
+    [105.85, 21.02],
+    [105.95, 20.25],
+    [105.78, 19.81],
+    [105.68, 18.68],
+    [106.32, 17.47],
+    [107.18, 16.82],
+    [107.59, 16.46],
+    [108.21, 16.05],
+    [108.8, 15.12],
+    [109.21, 13.78],
+    [109.3, 13.09],
+    [109.19, 12.24],
+    [108.11, 10.93],
+    [107.18, 10.92],
+    [106.66, 10.78],
+    [106.36, 10.36],
+    [105.76, 10.04],
+    [105.15, 9.18],
+  ],
+  // Hà Nội - Hải Phòng - Hạ Long
+  [
+    [105.85, 21.02],
+    [106.32, 20.94],
+    [106.69, 20.85],
+    [107.04, 20.95],
+    [107.96, 21.52],
+  ],
+  // Hà Nội - Lào Cai
+  [
+    [105.85, 21.02],
+    [105.38, 21.32],
+    [104.88, 21.71],
+    [103.97, 22.49],
+  ],
+  // TP.HCM - Vũng Tàu
+  [
+    [106.66, 10.78],
+    [107.09, 10.4],
+  ],
+  // Tây Nguyên (Buôn Ma Thuột - Pleiku - Đà Lạt - TP.HCM)
+  [
+    [108.0, 13.98],
+    [108.04, 12.67],
+    [108.44, 11.94],
+    [106.66, 10.78],
+  ],
+];
+
+export const VIETNAM_RAILWAYS: [number, number][][] = [
+  // Đường sắt Thống Nhất Bắc - Nam
+  [
+    [105.85, 21.03],
+    [105.92, 20.43],
+    [105.77, 19.8],
+    [105.68, 18.67],
+    [106.59, 17.46],
+    [107.58, 16.46],
+    [108.21, 16.06],
+    [108.78, 15.12],
+    [109.16, 13.78],
+    [109.18, 12.24],
+    [108.1, 11.04],
+    [106.82, 10.95],
+    [106.68, 10.78],
+  ],
+  // Đường sắt Hà Nội - Hải Phòng
+  [
+    [105.85, 21.03],
+    [106.33, 20.94],
+    [106.68, 20.85],
+  ],
 ];
 
 export function getTileScore(tile: HexTile, layer: YieldLayerKey): number {
@@ -274,14 +397,15 @@ export function getHexFillColor(
 ): Rgba {
   let color: Rgba;
   if (layer === 'overview') {
-    const base = TERRAIN_BASE_COLORS[tile.terrain] ?? [74, 118, 82];
+    const base = TERRAIN_BASE_COLORS[tile.terrain] ?? [96, 146, 72];
     const score = getTileScore(tile, 'overview');
-    const boost = 0.72 + (score / 100) * 0.45;
+    const jitter = 0.9 + hashH3(tile.h3) * 0.2;
+    const boost = (0.86 + (score / 100) * 0.24) * jitter;
     color = [
       Math.min(255, Math.round(base[0] * boost)),
       Math.min(255, Math.round(base[1] * boost)),
       Math.min(255, Math.round(base[2] * boost)),
-      228,
+      242,
     ];
   } else {
     const val = tile.yields[layer];

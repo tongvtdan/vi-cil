@@ -56,7 +56,7 @@ export function Minimap({
     if (!ctx) return;
 
     ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
-    ctx.fillStyle = '#0b1116';
+    ctx.fillStyle = '#122b44';
     ctx.fillRect(0, 0, WIDTH, HEIGHT);
 
     for (const tile of tiles) {
@@ -93,8 +93,8 @@ export function Minimap({
     const rw = Math.max(8, Math.min(WIDTH - rx - 1, x2 - x1));
     const rh = Math.max(8, Math.min(HEIGHT - ry - 1, y2 - y1));
 
-    ctx.strokeStyle = '#d4af37';
-    ctx.lineWidth = 1.25;
+    ctx.strokeStyle = '#f6e3a1';
+    ctx.lineWidth = 1.5;
     ctx.strokeRect(rx, ry, rw, rh);
   }, [
     tiles,

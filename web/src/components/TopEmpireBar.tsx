@@ -92,7 +92,7 @@ export function TopEmpireBar({
             </span>
           </button>
 
-          <div className="hidden xl:flex items-center gap-1.5">
+          <div className="hidden xl:flex items-center gap-1">
             {YIELD_KEYS.map((key: YieldKey) => {
               const meta = LAYER_META[key];
               const isActive = activeLayer === key;
@@ -101,7 +101,7 @@ export function TopEmpireBar({
                   key={key}
                   type="button"
                   onClick={() => onSelectLayer(key)}
-                  className={`flex items-center gap-1.5 rounded-md border px-2 py-1 text-xs transition-colors cursor-pointer ${
+                  className={`flex items-center gap-1 rounded-md border px-1.5 py-1 text-[11px] whitespace-nowrap transition-colors cursor-pointer ${
                     isActive
                       ? 'bg-[#1a242d] border-[#d4af37] text-white'
                       : 'bg-[#0b1116]/60 border-slate-700/70 text-slate-300 hover:border-[#d4af37]/50'
@@ -122,29 +122,29 @@ export function TopEmpireBar({
         </div>
 
         {/* Quick Sovereignty Jumps + Search */}
-        <div className="flex items-center gap-2 flex-1 sm:flex-initial justify-end min-w-0">
-          <div className="hidden md:flex items-center gap-1">
+        <div className="flex items-center gap-1.5 flex-1 sm:flex-initial justify-end min-w-0">
+          <div className="hidden md:flex items-center gap-1 shrink-0">
             <button
               type="button"
               onClick={() => onJumpView(112.0, 16.5, 7.6)}
-              className="inline-flex items-center gap-1 rounded-md border border-[#d4af37]/40 bg-[#1a242d] px-2.5 py-1 text-xs text-[#f3dca0] hover:border-[#d4af37] cursor-pointer"
+              className="inline-flex items-center gap-1 rounded-md border border-[#d4af37]/40 bg-[#1a242d] px-2 py-1 text-[11px] whitespace-nowrap text-[#f3dca0] hover:border-[#d4af37] cursor-pointer"
               title="Bay tới Quần đảo Hoàng Sa (Đà Nẵng)"
             >
-              <Anchor className="h-3 w-3 text-[#d4af37]" />
+              <Anchor className="h-3 w-3 text-[#d4af37] shrink-0" />
               <span>Hoàng Sa</span>
             </button>
             <button
               type="button"
               onClick={() => onJumpView(114.0, 10.0, 6.7)}
-              className="inline-flex items-center gap-1 rounded-md border border-[#d4af37]/40 bg-[#1a242d] px-2.5 py-1 text-xs text-[#f3dca0] hover:border-[#d4af37] cursor-pointer"
+              className="inline-flex items-center gap-1 rounded-md border border-[#d4af37]/40 bg-[#1a242d] px-2 py-1 text-[11px] whitespace-nowrap text-[#f3dca0] hover:border-[#d4af37] cursor-pointer"
               title="Bay tới Quần đảo Trường Sa (Khánh Hòa)"
             >
-              <Anchor className="h-3 w-3 text-[#d4af37]" />
+              <Anchor className="h-3 w-3 text-[#d4af37] shrink-0" />
               <span>Trường Sa</span>
             </button>
           </div>
 
-          <div className="relative w-full max-w-[260px] sm:w-64">
+          <div className="relative w-full max-w-[240px] sm:w-52 lg:w-56">
             <Search className="pointer-events-none absolute left-2.5 top-1/2 h-3.5 w-3.5 -translate-y-1/2 text-slate-400" />
             <input
               ref={searchInputRef}

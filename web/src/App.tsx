@@ -52,16 +52,19 @@ export function App() {
   });
   const [is3D, setIs3D] = useState<boolean>(initialHash.is3D ?? false);
   const [showBanners, setShowBanners] = useState<boolean>(true);
-  const [showInfra, setShowInfra] = useState<boolean>(false);
+  const [showInfra, setShowInfra] = useState<boolean>(true);
   const [selectedTile, setSelectedTile] = useState<HexTile | null>(null);
   const [selectedProvince, setSelectedProvince] = useState<string | null>(
     initialHash.province ?? null,
   );
-  const [leaderboardOpen, setLeaderboardOpen] = useState<boolean>(() =>
-    typeof window !== 'undefined' ? window.innerWidth >= 1024 : true,
-  );
+  const [leaderboardOpen, setLeaderboardOpen] = useState<boolean>(false);
   const [legendOpen, setLegendOpen] = useState<boolean>(() =>
-    typeof window !== 'undefined' ? window.innerWidth >= 768 : false,
+    Boolean(
+      initialHash.layer &&
+        initialHash.layer !== 'overview' &&
+        typeof window !== 'undefined' &&
+        window.innerWidth >= 768,
+    ),
   );
   const [lockedScoreRange, setLockedScoreRange] = useState<[number, number] | null>(null);
   const [hoveredScoreRange, setHoveredScoreRange] = useState<[number, number] | null>(null);
@@ -191,6 +194,9 @@ export function App() {
     setActiveLayer(layer);
     setLockedScoreRange(null);
     setHoveredScoreRange(null);
+    if (typeof window !== 'undefined' && window.innerWidth >= 768) {
+      setLegendOpen(layer !== 'overview');
+    }
   }, []);
 
   const handleSelectBasemap = useCallback((nextStyle: BasemapStyle) => {
