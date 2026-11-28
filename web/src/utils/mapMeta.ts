@@ -608,7 +608,12 @@ export function parseHashState(): HashState {
   }
 
   const m = params.get('m');
-  if (m === 'explorer' || m === 'analyst') out.mode = m;
+  if (m === 'explorer' || m === 'analyst') {
+    out.mode = m;
+  } else if (Array.from(params.keys()).length > 0) {
+    // A link without `m` was shared before student mode became the default: keep the analyst view.
+    out.mode = 'analyst';
+  }
 
   const hist = params.get('hist');
   if (hist === '1' || hist === '0') out.showHistory = hist === '1';

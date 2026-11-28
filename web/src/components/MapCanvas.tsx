@@ -188,11 +188,10 @@ export function MapCanvas({
     }
   }, [hexOpacity]);
 
+  // Hide the site tooltip when the icon can disappear (layer off or era filter changed).
   useEffect(() => {
-    if (!showHistory) {
-      setHoveredSite(null);
-    }
-  }, [showHistory]);
+    setHoveredSite(null);
+  }, [showHistory, historyEra]);
 
   // Sync MapLibre camera with Deck.gl viewState
   useEffect(() => {

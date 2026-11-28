@@ -324,9 +324,18 @@ def fetch_wikitext(api_url: str, title: str) -> str:
             pages = payload.get("query", {}).get("pages", {})
             page = next(iter(pages.values()), {})
             revs = page.get("revisions", [])
-            wikitext = revs[0]["slots"]["main"]["*"] if revs else ""
+            if not revs:
+                # A missing page/revision will not appear on retry: fail fast with a clear cause.
+                raise RuntimeError(
+                    "no revision found at rvstart=2025-03-01 (missing page or no revision before the cutoff)"
+                )
+            wikitext = revs[0]["slots"]["main"]["*"]
             if wikitext:
                 return wikitext
+            last_err = RuntimeError("revision has empty wikitext")
+            continue
+        except RuntimeError as exc:
+            raise RuntimeError(f"Failed fetching {api_url} title={title}: {exc}") from exc
         except Exception as exc:
             last_err = exc
     raise RuntimeError(f"Failed fetching {api_url} title={title}: {last_err}")
