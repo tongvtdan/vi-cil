@@ -1,4 +1,4 @@
-import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
+import { Suspense, lazy, useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { FlyToInterpolator } from '@deck.gl/core';
 import { cellToLatLng } from 'h3-js';
 import type {
@@ -6,6 +6,7 @@ import type {
   BasemapStyle,
   HexTile,
   HexYields,
+  ProvinceBordersGeoJson,
   ProvinceSummary,
   QuestDefinition,
   YieldLayerKey,
@@ -18,7 +19,7 @@ import {
   writeHashState,
   type MapViewState,
 } from './utils/mapMeta';
-import { DISCOVERY_QUESTS } from './data/quests';
+import { buildDiscoveryQuests } from './data/quests';
 import { MapCanvas } from './components/MapCanvas';
 import { TopEmpireBar } from './components/TopEmpireBar';
 import { LayerDock } from './components/LayerDock';
@@ -27,8 +28,13 @@ import { TileInspector } from './components/TileInspector';
 import { Leaderboard } from './components/Leaderboard';
 import { HistogramLegend } from './components/HistogramLegend';
 import { QuestPanel, type QuestFeedback } from './components/QuestPanel';
-import { ProvinceCompare } from './components/ProvinceCompare';
-import { AlmanacModal } from './components/AlmanacModal';
+
+const ProvinceCompare = lazy(() =>
+  import('./components/ProvinceCompare').then((m) => ({ default: m.ProvinceCompare })),
+);
+const AlmanacModal = lazy(() =>
+  import('./components/AlmanacModal').then((m) => ({ default: m.AlmanacModal })),
+);
 
 const MODE_STORAGE_KEY = 'vi-cil-mode';
 const QUESTS_STORAGE_KEY = 'vi-cil-quests-v1';
@@ -38,6 +44,7 @@ export function App() {
 
   const [tiles, setTiles] = useState<HexTile[]>([]);
   const [provinces, setProvinces] = useState<ProvinceSummary[]>([]);
+  const [provinceBorders, setProvinceBorders] = useState<ProvinceBordersGeoJson | null>(null);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState<string | null>(null);
 
@@ -88,7 +95,7 @@ export function App() {
     return 'analyst';
   });
   const [questPanelOpen, setQuestPanelOpen] = useState<boolean>(false);
-  const [activeQuestId, setActiveQuestId] = useState<string>(DISCOVERY_QUESTS[0].id);
+  const [activeQuestId, setActiveQuestId] = useState<string>('mekong-rice');
   const [completedQuests, setCompletedQuests] = useState<string[]>(() => {
     try {
       const raw = localStorage.getItem(QUESTS_STORAGE_KEY);
@@ -118,11 +125,15 @@ export function App() {
         if (!r.ok) throw new Error(`HTTP ${r.status} provinces_summary.json`);
         return r.json() as Promise<ProvinceSummary[]>;
       }),
+      fetch('/data/vn_provinces_borders.geojson')
+        .then((r) => (r.ok ? (r.json() as Promise<ProvinceBordersGeoJson>) : null))
+        .catch(() => null),
     ])
-      .then(([hexData, provData]) => {
+      .then(([hexData, provData, bordersData]) => {
         if (!active) return;
         setTiles(hexData);
         setProvinces(provData);
+        setProvinceBorders(bordersData);
         if (initialHash.h3) {
           const matched = hexData.find((t) => t.h3 === initialHash.h3);
           if (matched) {
@@ -150,6 +161,11 @@ export function App() {
     }
     return map;
   }, [provinces]);
+
+  const discoveryQuests = useMemo(
+    () => buildDiscoveryQuests(provinceMap),
+    [provinceMap],
+  );
 
   const nationalAvg = useMemo<HexYields>(() => {
     if (provinces.length === 0) {
@@ -296,7 +312,7 @@ export function App() {
   const evaluateQuestAnswer = useCallback(
     (province: string, tile: HexTile | null) => {
       if (!questPanelOpen) return;
-      const quest = DISCOVERY_QUESTS.find((q) => q.id === activeQuestId);
+      const quest = discoveryQuests.find((q) => q.id === activeQuestId);
       if (!quest) return;
 
       const isMatch = quest.targetArchipelago
@@ -331,7 +347,7 @@ export function App() {
         });
       }
     },
-    [questPanelOpen, activeQuestId, provinceMap],
+    [questPanelOpen, activeQuestId, provinceMap, discoveryQuests],
   );
 
   const handleUseQuestHint = useCallback(
@@ -505,6 +521,7 @@ export function App() {
         tiles={tiles}
         tileCoords={tileCoords}
         provinceMap={provinceMap}
+        provinceBorders={provinceBorders}
         viewState={viewState}
         onViewStateChange={setViewState}
         activeLayer={activeLayer}
@@ -536,7 +553,7 @@ export function App() {
         questPanelOpen={questPanelOpen}
         onToggleQuestPanel={handleToggleQuestPanel}
         completedQuestsCount={completedQuests.length}
-        totalQuestsCount={DISCOVERY_QUESTS.length}
+        totalQuestsCount={discoveryQuests.length}
         onOpenCompare={() => setCompareOpen(true)}
         onOpenAlmanac={() => setAlmanacOpen(true)}
         searchInputRef={searchInputRef}
@@ -562,6 +579,7 @@ export function App() {
       <QuestPanel
         open={questPanelOpen}
         onClose={() => setQuestPanelOpen(false)}
+        quests={discoveryQuests}
         activeQuestId={activeQuestId}
         completedIds={completedQuests}
         feedback={questFeedback}
@@ -621,28 +639,35 @@ export function App() {
         nationalAvg={nationalAvg}
         appMode={appMode}
         onFlyProvince={handleSelectProvince}
+        onCompareProvince={() => setCompareOpen(true)}
         onClose={() => {
           setSelectedTile(null);
           setSelectedProvince(null);
         }}
       />
 
-      <ProvinceCompare
-        open={compareOpen}
-        onClose={() => setCompareOpen(false)}
-        provinces={provinces}
-        appMode={appMode}
-        initialProvinceA={selectedProvince}
-        onFlyProvince={handleSelectProvince}
-      />
+      <Suspense fallback={null}>
+        {compareOpen && (
+          <ProvinceCompare
+            open={compareOpen}
+            onClose={() => setCompareOpen(false)}
+            provinces={provinces}
+            appMode={appMode}
+            initialProvinceA={selectedProvince}
+            onFlyProvince={handleSelectProvince}
+          />
+        )}
 
-      <AlmanacModal
-        open={almanacOpen}
-        onClose={() => setAlmanacOpen(false)}
-        provinces={provinces}
-        totalTiles={tiles.length}
-        totalFeatures={featureIndex.length}
-      />
+        {almanacOpen && (
+          <AlmanacModal
+            open={almanacOpen}
+            onClose={() => setAlmanacOpen(false)}
+            provinces={provinces}
+            totalTiles={tiles.length}
+            totalFeatures={featureIndex.length}
+          />
+        )}
+      </Suspense>
     </main>
   );
 }

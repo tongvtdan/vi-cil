@@ -46,3 +46,24 @@ export interface QuestDefinition {
   hint: string;
   takeaway: string;
 }
+
+export interface ProvinceBorderProperties {
+  province: string;
+  region: string;
+  is_archipelago: boolean;
+  archipelago: string | null;
+}
+
+export interface ProvinceBordersFeature {
+  type: 'Feature';
+  properties: ProvinceBorderProperties;
+  geometry: {
+    type: 'Polygon' | 'MultiPolygon';
+    coordinates: unknown;
+  };
+}
+
+export interface ProvinceBordersGeoJson {
+  type: 'FeatureCollection';
+  features: ProvinceBordersFeature[];
+}

@@ -12,7 +12,7 @@ from typing import Any
 
 import h3
 import numpy as np
-from shapely.geometry import Point, Polygon, shape
+from shapely.geometry import Point, Polygon, mapping, shape
 from shapely.strtree import STRtree
 
 ROOT_DIR = Path(__file__).resolve().parent.parent
@@ -20,6 +20,7 @@ CACHE_DIR = ROOT_DIR / "pipeline" / "cache"
 OUT_DIR = ROOT_DIR / "web" / "public" / "data"
 HEX_GRID_OUT = OUT_DIR / "vn_hex_grid.json"
 PROVINCE_SUMMARY_OUT = OUT_DIR / "provinces_summary.json"
+BORDERS_OUT = OUT_DIR / "vn_provinces_borders.geojson"
 
 H3_RESOLUTION = 6
 
@@ -135,6 +136,49 @@ ANCHOR_POINTS: list[tuple[str, str, str | None, float, float]] = [
     ("Khánh Hòa", "Bắc Trung Bộ và Duyên hải miền Trung", "Quần đảo Trường Sa", 10.376, 114.477),
     ("Khánh Hòa", "Bắc Trung Bộ và Duyên hải miền Trung", "Quần đảo Trường Sa", 10.000, 114.500),
 ]
+
+
+def round_coords(obj: Any, digits: int = 3) -> Any:
+    if isinstance(obj, (tuple, list)):
+        if obj and isinstance(obj[0], (int, float)):
+            return [round(float(x), digits) for x in obj]
+        return [round_coords(item, digits) for item in obj]
+    return obj
+
+
+def export_simplified_borders(boundaries: dict[str, Any]) -> None:
+    """Export lightweight simplified province borders GeoJSON for Deck.gl overlay."""
+    out_features: list[dict[str, Any]] = []
+    for feat in boundaries.get("features", []):
+        props = feat.get("properties") or {}
+        is_arch = bool(props.get("is_archipelago"))
+        geom = shape(feat["geometry"])
+        tol = 0.005 if is_arch else 0.012
+        simplified = geom.simplify(tol, preserve_topology=True)
+        if simplified.is_empty:
+            continue
+        geom_dict = mapping(simplified)
+        geom_dict["coordinates"] = round_coords(geom_dict["coordinates"], 3)
+        out_features.append(
+            {
+                "type": "Feature",
+                "properties": {
+                    "province": props.get("province"),
+                    "region": props.get("region"),
+                    "is_archipelago": is_arch,
+                    "archipelago": props.get("archipelago"),
+                },
+                "geometry": geom_dict,
+            }
+        )
+
+    fc = {"type": "FeatureCollection", "features": out_features}
+    BORDERS_OUT.write_text(
+        json.dumps(fc, ensure_ascii=False, separators=(",", ":")),
+        encoding="utf-8",
+    )
+    borders_kb = BORDERS_OUT.stat().st_size / 1024.0
+    print(f"Saved {BORDERS_OUT} ({len(out_features)} features, {borders_kb:.1f} KB)")
 
 
 def load_json(path: Path) -> dict[str, Any]:
@@ -723,6 +767,7 @@ def main() -> None:
         json.dumps(summaries, ensure_ascii=False, separators=(",", ":")),
         encoding="utf-8",
     )
+    export_simplified_borders(boundaries)
 
     hex_mb = HEX_GRID_OUT.stat().st_size / (1024 * 1024)
     sum_kb = PROVINCE_SUMMARY_OUT.stat().st_size / 1024.0

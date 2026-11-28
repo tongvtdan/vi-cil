@@ -3,10 +3,17 @@ import { Anchor, Building2, Crown, Landmark, Ship, Wheat } from 'lucide-react';
 import maplibregl from 'maplibre-gl';
 import DeckGL from '@deck.gl/react';
 import { WebMercatorViewport, type PickingInfo } from '@deck.gl/core';
-import { IconLayer, PathLayer, TextLayer } from '@deck.gl/layers';
+import { GeoJsonLayer, IconLayer, PathLayer, TextLayer } from '@deck.gl/layers';
 import { H3HexagonLayer } from '@deck.gl/geo-layers';
 import { cellToParent, gridDisk } from 'h3-js';
-import type { BasemapStyle, HexTile, ProvinceSummary, YieldLayerKey } from '../types/hex';
+import type {
+  BasemapStyle,
+  HexTile,
+  ProvinceBorderProperties,
+  ProvinceBordersGeoJson,
+  ProvinceSummary,
+  YieldLayerKey,
+} from '../types/hex';
 import {
   CIV_SPRITES,
   classifyFeatureSprite,
@@ -180,6 +187,7 @@ interface MapCanvasProps {
   tiles: HexTile[];
   tileCoords: Map<string, [number, number]>;
   provinceMap: Record<string, ProvinceSummary>;
+  provinceBorders: ProvinceBordersGeoJson | null;
   viewState: MapViewState;
   onViewStateChange: (next: MapViewState) => void;
   activeLayer: YieldLayerKey;
@@ -199,6 +207,7 @@ export function MapCanvas({
   tiles,
   tileCoords,
   provinceMap,
+  provinceBorders,
   viewState,
   onViewStateChange,
   activeLayer,
@@ -705,9 +714,43 @@ export function MapCanvas({
     return [wonderIconLayer, wonderLabelLayer, regionLabelLayer, sovereigntyLayer].filter(Boolean);
   }, [zoomTier]);
 
+  const provinceBordersLayer = useMemo(() => {
+    if (!provinceBorders || hexOpacity <= 0) return null;
+    const hoveredProv = hovered?.tile.province ?? null;
+    return new GeoJsonLayer<ProvinceBorderProperties>({
+      id: 'vn-province-borders',
+      data: provinceBorders as unknown as NonNullable<
+        ConstructorParameters<typeof GeoJsonLayer<ProvinceBorderProperties>>[0]['data']
+      >,
+      pickable: false,
+      filled: false,
+      stroked: true,
+      lineWidthUnits: 'pixels',
+      getLineColor: (f) => {
+        const prov = f.properties?.province;
+        if (selectedProvince && prov === selectedProvince) return [246, 227, 161, 240];
+        if (hoveredProv && prov === hoveredProv) return [255, 250, 224, 150];
+        return [212, 175, 55, 42];
+      },
+      getLineWidth: (f) => {
+        const prov = f.properties?.province;
+        if (selectedProvince && prov === selectedProvince) return 2.4;
+        if (hoveredProv && prov === hoveredProv) return 1.5;
+        return 0.7;
+      },
+      updateTriggers: {
+        getLineColor: [selectedProvince, hoveredProv],
+        getLineWidth: [selectedProvince, hoveredProv],
+      },
+    });
+  }, [provinceBorders, hexOpacity, selectedProvince, hovered?.tile.province]);
+
   const layers = useMemo(
-    () => [coastalLayer, hexLayer, ...terrainAndInfraLayers, ...labelLayers].filter(Boolean),
-    [coastalLayer, hexLayer, terrainAndInfraLayers, labelLayers],
+    () =>
+      [coastalLayer, hexLayer, provinceBordersLayer, ...terrainAndInfraLayers, ...labelLayers].filter(
+        Boolean,
+      ),
+    [coastalLayer, hexLayer, provinceBordersLayer, terrainAndInfraLayers, labelLayers],
   );
 
   const projectedBanners = useMemo(() => {

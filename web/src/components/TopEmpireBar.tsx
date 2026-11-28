@@ -1,11 +1,13 @@
-import { useMemo, useState, type ComponentType, type RefObject } from 'react';
+import { useEffect, useMemo, useRef, useState, type ComponentType, type RefObject } from 'react';
 import {
   Award,
   BookOpen,
+  Check,
   Factory,
   GraduationCap,
   Scale,
   Search,
+  Share2,
   Ship,
   Star,
   Trophy,
@@ -94,6 +96,50 @@ export function TopEmpireBar({
 }: TopEmpireBarProps) {
   const [query, setQuery] = useState('');
   const [focused, setFocused] = useState(false);
+  const [copiedShare, setCopiedShare] = useState(false);
+  const copyTimerRef = useRef<number | null>(null);
+
+  useEffect(() => {
+    return () => {
+      if (copyTimerRef.current !== null) {
+        window.clearTimeout(copyTimerRef.current);
+      }
+    };
+  }, []);
+
+  const handleCopyShareUrl = async () => {
+    const url = window.location.href;
+    let ok = false;
+    try {
+      if (navigator.clipboard?.writeText) {
+        await navigator.clipboard.writeText(url);
+        ok = true;
+      }
+    } catch {
+      ok = false;
+    }
+    if (!ok) {
+      try {
+        const input = document.createElement('input');
+        input.value = url;
+        input.style.position = 'fixed';
+        input.style.opacity = '0';
+        document.body.appendChild(input);
+        input.select();
+        ok = document.execCommand('copy');
+        document.body.removeChild(input);
+      } catch {
+        ok = false;
+      }
+    }
+    if (ok) {
+      setCopiedShare(true);
+      if (copyTimerRef.current !== null) {
+        window.clearTimeout(copyTimerRef.current);
+      }
+      copyTimerRef.current = window.setTimeout(() => setCopiedShare(false), 2000);
+    }
+  };
 
   const results = useMemo(() => {
     const q = stripVi(query.trim());
@@ -304,6 +350,26 @@ export function TopEmpireBar({
           >
             <BookOpen className="h-3.5 w-3.5 text-[#d4af37] shrink-0" />
             <span className="hidden xl:inline">Cẩm nang</span>
+          </button>
+
+          {/* Share URL */}
+          <button
+            type="button"
+            onClick={() => void handleCopyShareUrl()}
+            title="Sao chép liên kết chia sẻ góc nhìn hiện tại"
+            aria-label="Chia sẻ góc nhìn"
+            className={`inline-flex h-7 items-center gap-1 rounded border px-1.5 sm:px-2 text-[11px] font-medium whitespace-nowrap transition-colors cursor-pointer shrink-0 ${
+              copiedShare
+                ? 'border-emerald-400/80 bg-emerald-950/90 text-emerald-200'
+                : 'border-[#7a6439] bg-[#17212d] text-[#f3dca0] hover:border-[#d4af37]'
+            }`}
+          >
+            {copiedShare ? (
+              <Check className="h-3.5 w-3.5 text-emerald-400 shrink-0" />
+            ) : (
+              <Share2 className="h-3.5 w-3.5 text-[#d4af37] shrink-0" />
+            )}
+            <span className="hidden 2xl:inline">{copiedShare ? 'Đã chép' : 'Chia sẻ'}</span>
           </button>
 
           {/* Basemap Switcher */}

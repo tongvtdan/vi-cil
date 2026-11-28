@@ -1,7 +1,6 @@
 import { useState } from 'react';
 import { Award, CheckCircle2, HelpCircle, RotateCcw, Sparkles, X } from 'lucide-react';
 import type { QuestDefinition } from '../types/hex';
-import { DISCOVERY_QUESTS } from '../data/quests';
 import { LAYER_META } from '../utils/mapMeta';
 
 export interface QuestFeedback {
@@ -13,6 +12,7 @@ export interface QuestFeedback {
 interface QuestPanelProps {
   open: boolean;
   onClose: () => void;
+  quests: QuestDefinition[];
   activeQuestId: string;
   completedIds: string[];
   feedback: QuestFeedback | null;
@@ -24,6 +24,7 @@ interface QuestPanelProps {
 export function QuestPanel({
   open,
   onClose,
+  quests,
   activeQuestId,
   completedIds,
   feedback,
@@ -33,15 +34,14 @@ export function QuestPanel({
 }: QuestPanelProps) {
   const [revealedHintForId, setRevealedHintForId] = useState<string | null>(null);
 
-  if (!open) return null;
+  if (!open || quests.length === 0) return null;
 
-  const activeQuest =
-    DISCOVERY_QUESTS.find((q) => q.id === activeQuestId) ?? DISCOVERY_QUESTS[0];
-  const activeIdx = DISCOVERY_QUESTS.findIndex((q) => q.id === activeQuest.id);
+  const activeQuest = quests.find((q) => q.id === activeQuestId) ?? quests[0];
+  const activeIdx = quests.findIndex((q) => q.id === activeQuest.id);
   const nextQuest =
-    DISCOVERY_QUESTS.find((q) => q.id !== activeQuest.id && !completedIds.includes(q.id)) ??
-    DISCOVERY_QUESTS[(activeIdx + 1) % DISCOVERY_QUESTS.length];
-  const pct = Math.round((completedIds.length / DISCOVERY_QUESTS.length) * 100);
+    quests.find((q) => q.id !== activeQuest.id && !completedIds.includes(q.id)) ??
+    quests[(activeIdx + 1) % quests.length];
+  const pct = Math.round((completedIds.length / quests.length) * 100);
   const showHintText = revealedHintForId === activeQuest.id;
 
   return (
@@ -57,7 +57,7 @@ export function QuestPanel({
             Nhiệm vụ Khám phá
           </span>
           <span className="rounded bg-[#d4af37]/20 px-1.5 py-0.5 text-[10px] font-bold text-[#f6e3a1] tabular-nums shrink-0">
-            {completedIds.length}/{DISCOVERY_QUESTS.length}
+            {completedIds.length}/{quests.length}
           </span>
         </div>
 
@@ -175,7 +175,7 @@ export function QuestPanel({
           <p className="text-[10px] uppercase tracking-wider text-slate-400 px-0.5">
             Danh sách thử thách
           </p>
-          {DISCOVERY_QUESTS.map((q, idx) => {
+          {quests.map((q, idx) => {
             const done = completedIds.includes(q.id);
             const isCurrent = q.id === activeQuest.id;
             return (
