@@ -94,11 +94,11 @@ Dự án frontend là ứng dụng tĩnh hoàn toàn (`web/dist`), có thể dep
    - **Build output directory:** `dist`
 3. Bấm **Save and Deploy**.
 
-### Vercel
+### Vercel (Live: https://vietnam-civ.vercel.app)
 1. Import repository vào **Vercel Dashboard → Add New Project**.
 2. Cấu hình build:
    - **Root Directory:** `web`
    - **Framework Preset:** `Vite`
    - **Build Command:** `npm run build`
    - **Output Directory:** `dist`
-3. Bấm **Deploy**.
+3. Bấm **Deploy** (hoặc chạy `vercel --cwd web --prod`).
