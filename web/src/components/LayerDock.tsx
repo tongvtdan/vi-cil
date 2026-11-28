@@ -92,8 +92,10 @@ export function LayerDock({
   return (
     <nav
       aria-label="Lớp dữ liệu bản đồ"
-      className={`fixed bottom-3 left-1/2 -translate-x-1/2 md:left-auto md:translate-x-0 z-20 max-w-[calc(100vw-1rem)] transition-[right] duration-200 ${
-        inspectorOpen ? 'md:right-[356px]' : 'md:right-3'
+      className={`fixed bottom-3 left-1/2 -translate-x-1/2 md:left-auto md:translate-x-0 z-[25] max-w-[calc(100vw-1rem)] transition-[right] duration-200 ${
+        inspectorOpen
+          ? 'md:right-[356px] md:max-w-[calc(100vw-548px)]'
+          : 'md:right-3 md:max-w-[calc(100vw-204px)]'
       }`}
     >
       {mapMenuOpen && (
@@ -205,7 +207,7 @@ export function LayerDock({
           }`}
         >
           <Gem className="h-3.5 w-3.5 text-[#d4af37]" />
-          <span className={inspectorOpen ? 'hidden 2xl:inline' : 'hidden sm:inline'}>Hạ tầng</span>
+          <span className={inspectorOpen ? 'hidden 2xl:inline' : 'hidden xl:inline'}>Hạ tầng</span>
         </button>
 
         {/* Map Layers Popover Trigger */}
@@ -222,7 +224,7 @@ export function LayerDock({
             }`}
           >
             <MapIcon className="h-3.5 w-3.5 text-[#d4af37]" />
-            <span className={inspectorOpen ? 'hidden 2xl:inline' : 'hidden sm:inline'}>Bản đồ</span>
+            <span className={inspectorOpen ? 'hidden 2xl:inline' : 'hidden xl:inline'}>Bản đồ</span>
             <span className="rounded-full bg-[#c9a44c] px-1.5 text-[10px] font-bold text-[#111822] tabular-nums">
               {activeMapCount}
             </span>
@@ -257,7 +259,9 @@ export function LayerDock({
                     ? isActive
                       ? 'hidden sm:inline'
                       : 'hidden 2xl:inline'
-                    : 'inline'
+                    : isActive
+                      ? 'inline'
+                      : 'inline md:hidden xl:inline'
                 }
               >
                 {DOCK_LABELS[key]}

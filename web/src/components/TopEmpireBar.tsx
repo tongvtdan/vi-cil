@@ -206,7 +206,7 @@ export function TopEmpireBar({
         {/* Right: Pill Search + Compact Antique-Gold Civ VI Controls */}
         <div className="flex items-center gap-1.5 flex-1 sm:flex-initial justify-end min-w-0">
           {/* Pill Search */}
-          <div className="relative flex-1 sm:flex-initial min-w-0 max-w-[140px] sm:w-44 lg:w-48 xl:w-52">
+          <div className="relative flex-1 sm:flex-initial min-w-0 max-w-[140px] sm:max-w-none sm:w-48 lg:w-52 xl:w-56">
             <Search className="pointer-events-none absolute left-2.5 top-1/2 h-3 w-3 -translate-y-1/2 text-slate-400" />
             <input
               ref={searchInputRef}
@@ -215,8 +215,8 @@ export function TopEmpireBar({
               onChange={(e) => setQuery(e.target.value)}
               onFocus={() => setFocused(true)}
               onBlur={() => setTimeout(() => setFocused(false), 160)}
-              placeholder="Tìm tỉnh, sân bay..."
-              className="h-7 w-full rounded-full border border-[#6e5b37] bg-[#0a1017] pl-7 pr-6 text-[11px] text-slate-100 placeholder:text-slate-400 focus:border-[#d4af37] focus:outline-none"
+              placeholder="Tìm tỉnh, cảng..."
+              className="h-7 w-full rounded-full border border-[#6e5b37] bg-[#0a1017] pl-7 pr-8 text-[11px] text-slate-100 placeholder:text-slate-400 focus:border-[#d4af37] focus:outline-none"
             />
             {query ? (
               <button
