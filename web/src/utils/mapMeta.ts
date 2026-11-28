@@ -1,5 +1,13 @@
 import type { MapViewState as DeckMapViewState } from '@deck.gl/core';
-import type { AppMode, BasemapStyle, HexTile, ProvinceSummary, YieldKey, YieldLayerKey } from '../types/hex';
+import type {
+  AdminMode,
+  AppMode,
+  BasemapStyle,
+  HexTile,
+  ProvinceSummary,
+  YieldKey,
+  YieldLayerKey,
+} from '../types/hex';
 
 export type Rgba = [number, number, number, number];
 
@@ -82,6 +90,26 @@ export const STUDENT_YIELD_LABELS: Record<YieldKey, { label: string; shortLabel:
   trade: { label: 'Cảng & Sân bay', shortLabel: 'Cảng/Bay' },
 };
 
+export function formatPopulationVi(pop: number, compact = false): string {
+  if (pop >= 1_000_000) {
+    const val = (pop / 1_000_000).toLocaleString('vi-VN', {
+      minimumFractionDigits: 2,
+      maximumFractionDigits: 2,
+    });
+    return compact ? `${val} tr` : `${val} triệu`;
+  }
+  const val = Math.round(pop / 1_000).toLocaleString('vi-VN');
+  return compact ? `${val} N` : `${val} nghìn`;
+}
+
+export function formatAreaVi(areaKm2: number): string {
+  return `${Math.round(areaKm2).toLocaleString('vi-VN')} km²`;
+}
+
+export function formatDensityVi(densityKm2: number): string {
+  return `${Math.round(densityKm2).toLocaleString('vi-VN')} người/km²`;
+}
+
 export const LAYER_META: Record<YieldLayerKey, LayerMeta> = {
   overview: {
     key: 'overview',
@@ -94,6 +122,21 @@ export const LAYER_META: Record<YieldLayerKey, LayerMeta> = {
       [60, 114, 78, 228],
       [112, 148, 86, 232],
       [212, 175, 55, 240],
+    ],
+  },
+  elevation: {
+    key: 'elevation',
+    label: 'Địa hình & Độ cao Atlat',
+    shortLabel: 'Độ cao',
+    description:
+      'Phân tầng độ cao địa hình thực tế SRTM90m: đồng bằng xanh lục (<50m), trung du, cao nguyên và núi cao (>1000m).',
+    accent: '#84cc16',
+    stops: [
+      [34, 139, 94, 220],
+      [132, 189, 86, 230],
+      [230, 198, 86, 235],
+      [217, 119, 54, 242],
+      [153, 52, 36, 250],
     ],
   },
   pop: {
@@ -216,13 +259,13 @@ export interface SovereigntyLabel {
 export const SOVEREIGNTY_LABELS: SovereigntyLabel[] = [
   {
     text: 'QUẦN ĐẢO HOÀNG SA\n(Đà Nẵng)',
-    position: [112.0, 16.5],
+    position: [112.0, 16.75],
     size: 13,
     color: [246, 227, 161, 255],
   },
   {
     text: 'QUẦN ĐẢO TRƯỜNG SA\n(Khánh Hòa)',
-    position: [114.5, 10.0],
+    position: [114.5, 10.38],
     size: 13,
     color: [246, 227, 161, 255],
   },
@@ -269,6 +312,15 @@ export const VIETNAM_REGIONS: RegionLabel[] = [
   { text: 'BẮC TRUNG BỘ', position: [105.65, 18.15], angle: -52 },
   { text: 'DUYÊN HẢI NAM TRUNG BỘ', position: [108.75, 13.75], angle: -65 },
   { text: 'TÂY NGUYÊN', position: [108.05, 13.45], angle: -5 },
+  { text: 'ĐÔNG NAM BỘ', position: [106.95, 11.35], angle: 12 },
+  { text: 'ĐỒNG BẰNG SÔNG CỬU LONG', position: [105.45, 9.75], angle: 8 },
+];
+
+export const VIETNAM_REGIONS_34: RegionLabel[] = [
+  { text: 'TRUNG DU & MIỀN NÚI PHÍA BẮC', position: [104.85, 22.05], angle: -6 },
+  { text: 'ĐỒNG BẰNG SÔNG HỒNG', position: [106.15, 20.55], angle: -8 },
+  { text: 'BẮC TRUNG BỘ', position: [105.65, 18.15], angle: -52 },
+  { text: 'NAM TRUNG BỘ & TÂY NGUYÊN', position: [108.35, 13.75], angle: -28 },
   { text: 'ĐÔNG NAM BỘ', position: [106.95, 11.35], angle: 12 },
   { text: 'ĐỒNG BẰNG SÔNG CỬU LONG', position: [105.45, 9.75], angle: 8 },
 ];
@@ -368,10 +420,32 @@ export const VIETNAM_RAILWAYS: [number, number][][] = [
   ],
 ];
 
+export function elevationToScore(elev: number): number {
+  const e = Math.max(0, elev);
+  if (e <= 50) return Math.round((e / 50) * 20);
+  if (e <= 200) return Math.round(20 + ((e - 50) / 150) * 20);
+  if (e <= 500) return Math.round(40 + ((e - 200) / 300) * 20);
+  if (e <= 1000) return Math.round(60 + ((e - 500) / 500) * 20);
+  return Math.min(100, Math.round(80 + ((e - 1000) / 1500) * 20));
+}
+
+export function scoreToElevationLabel(score: number): string {
+  const s = Math.max(0, Math.min(100, score));
+  if (s <= 20) return `${Math.round((s / 20) * 50)}m`;
+  if (s <= 40) return `${Math.round(50 + ((s - 20) / 20) * 150)}m`;
+  if (s <= 60) return `${Math.round(200 + ((s - 40) / 20) * 300)}m`;
+  if (s <= 80) return `${Math.round(500 + ((s - 60) / 20) * 500)}m`;
+  if (s >= 100) return '1000m+';
+  return `${Math.round(1000 + ((s - 80) / 20) * 1500)}m`;
+}
+
 export function getTileScore(tile: HexTile, layer: YieldLayerKey): number {
   const { pop, prod, food, energy, trade } = tile.yields;
   if (layer === 'overview') {
     return Math.round((pop + prod + food + energy + trade) / 5);
+  }
+  if (layer === 'elevation') {
+    return elevationToScore(tile.elev);
   }
   return tile.yields[layer];
 }
@@ -380,6 +454,9 @@ export function getProvinceLayerScore(summary: ProvinceSummary, layer: YieldLaye
   const { pop, prod, food, energy, trade } = summary.avgYields;
   if (layer === 'overview') {
     return Math.round(((pop + prod + food + energy + trade) / 5) * 10) / 10;
+  }
+  if (layer === 'elevation') {
+    return elevationToScore(summary.avgElev ?? 0);
   }
   return summary.avgYields[layer];
 }
@@ -424,6 +501,9 @@ export function getHexFillColor(
       Math.min(255, Math.round(base[2] * boost)),
       242,
     ];
+  } else if (layer === 'elevation') {
+    const score = elevationToScore(tile.elev);
+    color = interpolateStops(LAYER_META.elevation.stops, score / 100);
   } else {
     const val = tile.yields[layer];
     color = interpolateStops(LAYER_META[layer].stops, val / 100);
@@ -476,9 +556,19 @@ export interface HashState {
   basemap?: BasemapStyle;
   hexOpacity?: number;
   mode?: AppMode;
+  showHistory?: boolean;
+  adminMode?: AdminMode;
 }
 
-const VALID_LAYERS: YieldLayerKey[] = ['overview', 'pop', 'prod', 'food', 'energy', 'trade'];
+const VALID_LAYERS: YieldLayerKey[] = [
+  'overview',
+  'elevation',
+  'pop',
+  'prod',
+  'food',
+  'energy',
+  'trade',
+];
 const VALID_BASEMAPS: BasemapStyle[] = ['dark', 'satellite', 'terrain', 'streets'];
 
 export function parseHashState(): HashState {
@@ -520,6 +610,12 @@ export function parseHashState(): HashState {
   const m = params.get('m');
   if (m === 'explorer' || m === 'analyst') out.mode = m;
 
+  const hist = params.get('hist');
+  if (hist === '1' || hist === '0') out.showHistory = hist === '1';
+
+  const adm = params.get('adm');
+  if (adm === '34' || adm === '63') out.adminMode = adm;
+
   return out;
 }
 
@@ -534,6 +630,8 @@ export function writeHashState(state: {
   basemap: BasemapStyle;
   hexOpacity: number;
   mode: AppMode;
+  showHistory: boolean;
+  adminMode: AdminMode;
 }): void {
   const params = new URLSearchParams();
   params.set('lat', state.latitude.toFixed(3));
@@ -550,6 +648,12 @@ export function writeHashState(state: {
   }
   if (state.mode === 'explorer') {
     params.set('m', 'explorer');
+  }
+  if (state.showHistory) {
+    params.set('hist', '1');
+  }
+  if (state.adminMode === '63') {
+    params.set('adm', '63');
   }
   const nextHash = `#${params.toString()}`;
   if (window.location.hash !== nextHash) {

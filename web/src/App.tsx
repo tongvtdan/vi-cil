@@ -2,10 +2,13 @@ import { Suspense, lazy, useCallback, useEffect, useMemo, useRef, useState } fro
 import { FlyToInterpolator } from '@deck.gl/core';
 import { cellToLatLng } from 'h3-js';
 import type {
+  AdminMode,
   AppMode,
   BasemapStyle,
   HexTile,
   HexYields,
+  HistoricalEra,
+  HistoricalSite,
   InfraPathsData,
   ProvinceBordersGeoJson,
   ProvinceSummary,
@@ -20,6 +23,15 @@ import {
   writeHashState,
   type MapViewState,
 } from './utils/mapMeta';
+import {
+  aggregateProvincesForAdminMode,
+  mapProvinceTo2025,
+  resolveProvinceNameForMode,
+  transformBordersForAdminMode,
+  transformTilesForAdminMode,
+} from './data/admin2025';
+import { ERA_META, ERA_ORDER, HISTORICAL_SITE_MAP, HISTORICAL_SITES } from './data/historySites';
+import { STORY_TOURS } from './data/storyTours';
 import { buildDiscoveryQuests } from './data/quests';
 import { MapCanvas } from './components/MapCanvas';
 import { TopEmpireBar } from './components/TopEmpireBar';
@@ -38,14 +50,27 @@ const AlmanacModal = lazy(() =>
 );
 
 const MODE_STORAGE_KEY = 'vi-cil-mode';
+const ADMIN_MODE_STORAGE_KEY = 'vi-cil-admin-mode';
 const QUESTS_STORAGE_KEY = 'vi-cil-quests-v1';
+const HOME_PROVINCE_STORAGE_KEY = 'vi-cil-home-province';
 
 export function App() {
   const initialHash = useMemo(() => parseHashState(), []);
+  const initialAdminMode = useMemo<AdminMode>(() => {
+    if (initialHash.adminMode) return initialHash.adminMode;
+    try {
+      const saved = localStorage.getItem(ADMIN_MODE_STORAGE_KEY);
+      if (saved === '34' || saved === '63') return saved;
+    } catch {
+      // ignore storage failure
+    }
+    return '34';
+  }, [initialHash.adminMode]);
 
   const [tiles, setTiles] = useState<HexTile[]>([]);
   const [provinces, setProvinces] = useState<ProvinceSummary[]>([]);
   const [provinceBorders, setProvinceBorders] = useState<ProvinceBordersGeoJson | null>(null);
+  const [provinceBorders34, setProvinceBorders34] = useState<ProvinceBordersGeoJson | null>(null);
   const [infraPaths, setInfraPaths] = useState<InfraPathsData | null>(null);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState<string | null>(null);
@@ -70,10 +95,24 @@ export function App() {
   const [is3D, setIs3D] = useState<boolean>(initialHash.is3D ?? false);
   const [showBanners, setShowBanners] = useState<boolean>(true);
   const [showInfra, setShowInfra] = useState<boolean>(true);
-  const [selectedTile, setSelectedTile] = useState<HexTile | null>(null);
-  const [selectedProvince, setSelectedProvince] = useState<string | null>(
-    initialHash.province ?? null,
+  const [showHistory, setShowHistory] = useState<boolean>(initialHash.showHistory ?? false);
+  const [historyEra, setHistoryEra] = useState<HistoricalEra>('all');
+  const [selectedTileH3, setSelectedTileH3] = useState<string | null>(initialHash.h3 ?? null);
+  const [adminMode, setAdminMode] = useState<AdminMode>(initialAdminMode);
+  const [selectedProvince, setSelectedProvince] = useState<string | null>(() =>
+    initialHash.province
+      ? resolveProvinceNameForMode(initialHash.province, initialAdminMode)
+      : null,
   );
+  const [selectedSite, setSelectedSite] = useState<HistoricalSite | null>(null);
+  const [homeProvince, setHomeProvince] = useState<string | null>(() => {
+    try {
+      const saved = localStorage.getItem(HOME_PROVINCE_STORAGE_KEY);
+      return saved ? resolveProvinceNameForMode(saved, initialAdminMode) : null;
+    } catch {
+      return null;
+    }
+  });
   const [leaderboardOpen, setLeaderboardOpen] = useState<boolean>(false);
   const [legendOpen, setLegendOpen] = useState<boolean>(() =>
     Boolean(
@@ -97,7 +136,7 @@ export function App() {
     return 'analyst';
   });
   const [questPanelOpen, setQuestPanelOpen] = useState<boolean>(false);
-  const [activeQuestId, setActiveQuestId] = useState<string>('mekong-rice');
+  const [activeQuestId, setActiveQuestId] = useState<string>('primary-den-hung');
   const [completedQuests, setCompletedQuests] = useState<string[]>(() => {
     try {
       const raw = localStorage.getItem(QUESTS_STORAGE_KEY);
@@ -111,7 +150,11 @@ export function App() {
     return [];
   });
   const [questFeedback, setQuestFeedback] = useState<QuestFeedback | null>(null);
+  const [activeTourId, setActiveTourId] = useState<string | null>(null);
+  const [tourStepIdx, setTourStepIdx] = useState<number>(0);
   const [compareOpen, setCompareOpen] = useState<boolean>(false);
+  const [compareInitA, setCompareInitA] = useState<string | null>(null);
+  const [compareInitB, setCompareInitB] = useState<string | null>(null);
   const [almanacOpen, setAlmanacOpen] = useState<boolean>(false);
 
   const searchInputRef = useRef<HTMLInputElement | null>(null);
@@ -131,21 +174,25 @@ export function App() {
       fetch(`${base}data/vn_provinces_borders.geojson`)
         .then((r) => (r.ok ? (r.json() as Promise<ProvinceBordersGeoJson>) : null))
         .catch(() => null),
+      fetch(`${base}data/vn_provinces_borders_34.geojson`)
+        .then((r) => (r.ok ? (r.json() as Promise<ProvinceBordersGeoJson>) : null))
+        .catch(() => null),
       fetch(`${base}data/vn_infra_paths.json`)
         .then((r) => (r.ok ? (r.json() as Promise<InfraPathsData>) : null))
         .catch(() => null),
     ])
-      .then(([hexData, provData, bordersData, infraData]) => {
+      .then(([hexData, provData, bordersData, borders34Data, infraData]) => {
         if (!active) return;
         setTiles(hexData);
         setProvinces(provData);
         setProvinceBorders(bordersData);
+        setProvinceBorders34(borders34Data);
         setInfraPaths(infraData);
         if (initialHash.h3) {
           const matched = hexData.find((t) => t.h3 === initialHash.h3);
           if (matched) {
-            setSelectedTile(matched);
-            setSelectedProvince(matched.province);
+            setSelectedTileH3(matched.h3);
+            setSelectedProvince(resolveProvinceNameForMode(matched.province, initialAdminMode));
           }
         }
         setLoading(false);
@@ -159,34 +206,57 @@ export function App() {
     return () => {
       active = false;
     };
-  }, [initialHash.h3]);
+  }, [initialHash.h3, initialAdminMode]);
+
+  const effectiveTiles = useMemo(
+    () => transformTilesForAdminMode(tiles, adminMode),
+    [tiles, adminMode],
+  );
+
+  const effectiveProvinces = useMemo(
+    () => aggregateProvincesForAdminMode(provinces, effectiveTiles, adminMode),
+    [provinces, effectiveTiles, adminMode],
+  );
+
+  const effectiveBorders = useMemo(
+    () =>
+      adminMode === '34'
+        ? (provinceBorders34 ?? transformBordersForAdminMode(provinceBorders, '34'))
+        : provinceBorders,
+    [provinceBorders, provinceBorders34, adminMode],
+  );
+
+  const selectedTile = useMemo(
+    () => (selectedTileH3 ? (effectiveTiles.find((t) => t.h3 === selectedTileH3) ?? null) : null),
+    [effectiveTiles, selectedTileH3],
+  );
 
   const provinceMap = useMemo<Record<string, ProvinceSummary>>(() => {
     const map: Record<string, ProvinceSummary> = {};
-    for (const p of provinces) {
+    for (const p of effectiveProvinces) {
       map[p.province] = p;
     }
     return map;
-  }, [provinces]);
+  }, [effectiveProvinces]);
 
   const discoveryQuests = useMemo(
-    () => buildDiscoveryQuests(provinceMap),
-    [provinceMap],
+    () => buildDiscoveryQuests(provinceMap, adminMode),
+    [provinceMap, adminMode],
   );
 
   const nationalAvg = useMemo<HexYields>(() => {
-    if (provinces.length === 0) {
+    if (effectiveProvinces.length === 0) {
       return { pop: 0, prod: 0, food: 0, energy: 0, trade: 0 };
     }
     const sum = { pop: 0, prod: 0, food: 0, energy: 0, trade: 0 };
-    for (const p of provinces) {
+    for (const p of effectiveProvinces) {
       sum.pop += p.avgYields.pop;
       sum.prod += p.avgYields.prod;
       sum.food += p.avgYields.food;
       sum.energy += p.avgYields.energy;
       sum.trade += p.avgYields.trade;
     }
-    const n = provinces.length;
+    const n = effectiveProvinces.length;
     return {
       pop: Math.round(sum.pop / n),
       prod: Math.round(sum.prod / n),
@@ -194,7 +264,7 @@ export function App() {
       energy: Math.round(sum.energy / n),
       trade: Math.round(sum.trade / n),
     };
-  }, [provinces]);
+  }, [effectiveProvinces]);
 
   const tileCoords = useMemo(() => {
     const map = new Map<string, [number, number]>();
@@ -208,7 +278,7 @@ export function App() {
   const featureIndex = useMemo(() => {
     const seen = new Set<string>();
     const list: { name: string; province: string; tile: HexTile; norm: string }[] = [];
-    for (const tile of tiles) {
+    for (const tile of effectiveTiles) {
       for (const feat of tile.features) {
         const key = `${feat}::${tile.province}`;
         if (seen.has(key)) continue;
@@ -222,7 +292,7 @@ export function App() {
       }
     }
     return list;
-  }, [tiles]);
+  }, [effectiveTiles]);
 
   const flyTo = useCallback((lng: number, lat: number, zoom?: number) => {
     setViewState((prev) => ({
@@ -316,15 +386,42 @@ export function App() {
     });
   }, []);
 
+  const handleToggleAdminMode = useCallback(() => {
+    setAdminMode((prev) => {
+      const next: AdminMode = prev === '34' ? '63' : '34';
+      try {
+        localStorage.setItem(ADMIN_MODE_STORAGE_KEY, next);
+      } catch {
+        // ignore storage failure
+      }
+      setSelectedProvince((p) => (p ? resolveProvinceNameForMode(p, next) : null));
+      setHomeProvince((hp) => {
+        if (!hp) return null;
+        const resolved = resolveProvinceNameForMode(hp, next);
+        try {
+          localStorage.setItem(HOME_PROVINCE_STORAGE_KEY, resolved);
+        } catch {
+          // ignore storage failure
+        }
+        return resolved;
+      });
+      return next;
+    });
+  }, []);
+
   const evaluateQuestAnswer = useCallback(
-    (province: string, tile: HexTile | null) => {
-      if (!questPanelOpen) return;
+    (province: string, tile: HexTile | null, site: HistoricalSite | null = null) => {
+      if (!questPanelOpen || activeTourId) return;
       const quest = discoveryQuests.find((q) => q.id === activeQuestId);
       if (!quest) return;
 
       const isMatch = quest.targetArchipelago
-        ? tile?.archipelago === quest.targetArchipelago
-        : quest.targetProvinces.includes(province);
+        ? tile?.archipelago === quest.targetArchipelago ||
+          site?.archipelago === quest.targetArchipelago ||
+          (Boolean(site) && site?.id === quest.targetSiteId)
+        : site && quest.targetSiteId
+          ? site.id === quest.targetSiteId || quest.targetProvinces.includes(province)
+          : quest.targetProvinces.includes(province);
 
       if (isMatch) {
         setCompletedQuests((prev) => {
@@ -338,28 +435,44 @@ export function App() {
         });
         setQuestFeedback({
           type: 'success',
-          message: `Chính xác! Bạn đã tìm đúng ${tile?.archipelago ?? province}.`,
+          message: `Chính xác! Bạn đã tìm đúng ${site?.name ?? tile?.archipelago ?? province}.`,
           takeaway: quest.takeaway,
         });
       } else {
-        const pickedRank =
-          quest.layer !== 'overview' ? provinceMap[province]?.ranks[quest.layer] : undefined;
-        const rankDetail =
-          pickedRank !== undefined
-            ? ` (hạng #${pickedRank}/63 về ${LAYER_META[quest.layer].shortLabel})`
-            : '';
+        const provSummary = provinceMap[province];
+        let rankDetail = '';
+        if (quest.layer === 'pop' && provSummary?.stats?.popRank) {
+          rankDetail = ` (hạng #${provSummary.stats.popRank}/${effectiveProvinces.length} về Dân số thực tế)`;
+        } else if (quest.layer === 'elevation' && provSummary?.avgElev !== undefined) {
+          rankDetail = ` (độ cao TB ${provSummary.avgElev} m)`;
+        } else if (quest.layer !== 'overview' && quest.layer !== 'elevation') {
+          const pickedRank = provSummary?.ranks[quest.layer];
+          if (pickedRank !== undefined) {
+            rankDetail = ` (hạng #${pickedRank}/${effectiveProvinces.length} về ${LAYER_META[quest.layer].shortLabel})`;
+          }
+        }
         setQuestFeedback({
           type: 'retry',
-          message: `Bạn vừa chọn ${tile?.archipelago ?? province}${rankDetail}. Chưa phải mục tiêu — thử xem bảng Top 10 hoặc bấm "Gợi ý" nhé!`,
+          message: `Bạn vừa chọn ${site?.name ?? tile?.archipelago ?? province}${rankDetail}. Chưa phải mục tiêu — thử xem bảng Top 10 hoặc bấm "Gợi ý" nhé!`,
         });
       }
     },
-    [questPanelOpen, activeQuestId, provinceMap, discoveryQuests],
+    [
+      questPanelOpen,
+      activeTourId,
+      activeQuestId,
+      provinceMap,
+      effectiveProvinces.length,
+      discoveryQuests,
+    ],
   );
 
   const handleUseQuestHint = useCallback(
     (quest: QuestDefinition) => {
       handleSelectLayer(quest.layer);
+      if (quest.targetSiteId) {
+        setShowHistory(true);
+      }
       setQuestFeedback(null);
     },
     [handleSelectLayer],
@@ -375,11 +488,28 @@ export function App() {
     }
   }, []);
 
+  const handleToggleHomeProvince = useCallback((province: string) => {
+    setHomeProvince((prev) => {
+      const next = prev === province ? null : province;
+      try {
+        if (next) {
+          localStorage.setItem(HOME_PROVINCE_STORAGE_KEY, next);
+        } else {
+          localStorage.removeItem(HOME_PROVINCE_STORAGE_KEY);
+        }
+      } catch {
+        // ignore storage failure
+      }
+      return next;
+    });
+  }, []);
+
   const handleSelectTile = useCallback(
     (tile: HexTile) => {
-      setSelectedTile(tile);
+      setSelectedSite(null);
+      setSelectedTileH3(tile.h3);
       setSelectedProvince(tile.province);
-      evaluateQuestAnswer(tile.province, tile);
+      evaluateQuestAnswer(tile.province, tile, null);
       if (typeof window !== 'undefined' && window.innerWidth < 768) {
         setLeaderboardOpen(false);
         setLegendOpen(false);
@@ -390,26 +520,96 @@ export function App() {
 
   const handleSelectProvince = useCallback(
     (province: string) => {
-      setSelectedTile(null);
-      setSelectedProvince(province);
-      evaluateQuestAnswer(province, null);
+      const targetProv = provinceMap[province]
+        ? province
+        : resolveProvinceNameForMode(province, adminMode);
+      setSelectedSite(null);
+      setSelectedTileH3(null);
+      setSelectedProvince(targetProv);
+      evaluateQuestAnswer(targetProv, null, null);
       if (typeof window !== 'undefined' && window.innerWidth < 768) {
         setLeaderboardOpen(false);
         setLegendOpen(false);
       }
-      const summary = provinceMap[province];
+      const summary = provinceMap[targetProv];
       if (summary) {
         flyTo(summary.center[1], summary.center[0], 7.4);
       }
     },
-    [provinceMap, flyTo, evaluateQuestAnswer],
+    [provinceMap, adminMode, flyTo, evaluateQuestAnswer],
   );
+
+  const handleSelectSite = useCallback(
+    (site: HistoricalSite) => {
+      const targetProv =
+        adminMode === '34' ? mapProvinceTo2025(site.province).province : site.province;
+      setShowHistory(true);
+      setSelectedSite(site);
+      setSelectedTileH3(null);
+      setSelectedProvince(targetProv);
+      evaluateQuestAnswer(targetProv, null, site);
+      if (typeof window !== 'undefined' && window.innerWidth < 768) {
+        setLeaderboardOpen(false);
+        setLegendOpen(false);
+      }
+      flyTo(site.position[0], site.position[1], 7.8);
+    },
+    [adminMode, flyTo, evaluateQuestAnswer],
+  );
+
+  const applyTourStep = useCallback(
+    (tourId: string, stepIdx: number) => {
+      const tour = STORY_TOURS.find((t) => t.id === tourId);
+      if (!tour) return;
+      const clampedIdx = Math.max(0, Math.min(tour.steps.length - 1, stepIdx));
+      const step = tour.steps[clampedIdx];
+      setActiveTourId(tourId);
+      setTourStepIdx(clampedIdx);
+      setQuestPanelOpen(true);
+      setLeaderboardOpen(false);
+      handleSelectLayer(step.layer);
+      if (step.showHistory !== undefined) {
+        setShowHistory(step.showHistory);
+      }
+      if (step.era) {
+        setHistoryEra(step.era);
+      }
+      if (step.highlightSiteId && HISTORICAL_SITE_MAP[step.highlightSiteId]) {
+        setSelectedSite(HISTORICAL_SITE_MAP[step.highlightSiteId]);
+      } else {
+        setSelectedSite(null);
+      }
+      setSelectedTileH3(null);
+      setSelectedProvince(
+        step.province
+          ? adminMode === '34'
+            ? mapProvinceTo2025(step.province).province
+            : step.province
+          : null,
+      );
+      flyTo(step.lng, step.lat, step.zoom);
+    },
+    [adminMode, handleSelectLayer, flyTo],
+  );
+
+  const handleStartTour = useCallback(
+    (tourId: string) => {
+      applyTourStep(tourId, 0);
+    },
+    [applyTourStep],
+  );
+
+  const handleExitTour = useCallback(() => {
+    setActiveTourId(null);
+    setTourStepIdx(0);
+  }, []);
 
   const handleJumpTile = useCallback(
     (tile: HexTile) => {
-      setSelectedTile(tile);
+      setSelectedSite(null);
+      setSelectedTileH3(tile.h3);
       setSelectedProvince(tile.province);
-      evaluateQuestAnswer(tile.province, tile);
+      evaluateQuestAnswer(tile.province, tile, null);
       const coord = tileCoords.get(tile.h3);
       if (coord) {
         flyTo(coord[1], coord[0], 8.8);
@@ -432,6 +632,8 @@ export function App() {
         basemap,
         hexOpacity,
         mode: appMode,
+        showHistory,
+        adminMode,
       });
     }, 220);
     return () => window.clearTimeout(timer);
@@ -446,6 +648,8 @@ export function App() {
     basemap,
     hexOpacity,
     appMode,
+    showHistory,
+    adminMode,
   ]);
 
   // Sync browser Back/Forward or manual hash edits
@@ -466,12 +670,18 @@ export function App() {
         next.hexOpacity ?? (next.basemap && next.basemap !== 'dark' ? 0.55 : 1),
       );
       setAppMode(next.mode ?? 'analyst');
-      setSelectedProvince(next.province ?? null);
-      setSelectedTile(next.h3 ? (tiles.find((t) => t.h3 === next.h3) ?? null) : null);
+      const nextAdmin: AdminMode = next.adminMode ?? '34';
+      setAdminMode(nextAdmin);
+      setShowHistory(next.showHistory ?? false);
+      setSelectedSite(null);
+      setSelectedProvince(
+        next.province ? resolveProvinceNameForMode(next.province, nextAdmin) : null,
+      );
+      setSelectedTileH3(next.h3 ?? null);
     };
     window.addEventListener('hashchange', onHashChange);
     return () => window.removeEventListener('hashchange', onHashChange);
-  }, [tiles]);
+  }, []);
 
   // Global keyboard shortcuts: / to focus search, Esc to close inspector/modals
   useEffect(() => {
@@ -482,7 +692,8 @@ export function App() {
         e.preventDefault();
         searchInputRef.current?.focus();
       } else if (e.key === 'Escape') {
-        setSelectedTile(null);
+        setSelectedSite(null);
+        setSelectedTileH3(null);
         setSelectedProvince(null);
         setLockedScoreRange(null);
         setHoveredScoreRange(null);
@@ -521,32 +732,40 @@ export function App() {
 
   const activeProvinceSummary = selectedProvince ? (provinceMap[selectedProvince] ?? null) : null;
   const effectiveScoreRange = lockedScoreRange ?? hoveredScoreRange;
+  const inspectorVisible = Boolean(selectedTile || activeProvinceSummary || selectedSite);
+  const leftPanelVisible = questPanelOpen || leaderboardOpen;
 
   return (
     <main className="relative h-screen w-screen overflow-hidden bg-[#0b1116] text-slate-100">
       <MapCanvas
-        tiles={tiles}
+        tiles={effectiveTiles}
         tileCoords={tileCoords}
         provinceMap={provinceMap}
-        provinceBorders={provinceBorders}
+        provinceBorders={effectiveBorders}
         infraPaths={infraPaths}
         viewState={viewState}
         onViewStateChange={setViewState}
         activeLayer={activeLayer}
+        adminMode={adminMode}
         basemap={basemap}
         hexOpacity={hexOpacity}
         is3D={is3D}
         showBanners={showBanners}
         showInfra={showInfra}
+        showHistory={showHistory}
+        historyEra={historyEra}
         selectedTile={selectedTile}
         selectedProvince={selectedProvince}
+        selectedSiteId={selectedSite?.id ?? null}
+        homeProvince={homeProvince}
         scoreRange={effectiveScoreRange}
         onSelectTile={handleSelectTile}
         onSelectProvince={handleSelectProvince}
+        onSelectSite={handleSelectSite}
       />
 
       <TopEmpireBar
-        provinces={provinces}
+        provinces={effectiveProvinces}
         nationalAvg={nationalAvg}
         activeLayer={activeLayer}
         onSelectLayer={handleSelectLayer}
@@ -556,29 +775,84 @@ export function App() {
         onChangeHexOpacity={setHexOpacity}
         appMode={appMode}
         onToggleAppMode={handleToggleAppMode}
+        adminMode={adminMode}
+        onToggleAdminMode={handleToggleAdminMode}
         leaderboardOpen={leaderboardOpen}
         onToggleLeaderboard={handleToggleLeaderboard}
         questPanelOpen={questPanelOpen}
         onToggleQuestPanel={handleToggleQuestPanel}
         completedQuestsCount={completedQuests.length}
         totalQuestsCount={discoveryQuests.length}
-        onOpenCompare={() => setCompareOpen(true)}
+        onOpenCompare={() => {
+          setCompareInitA(selectedProvince ?? homeProvince ?? null);
+          setCompareInitB(null);
+          setCompareOpen(true);
+        }}
         onOpenAlmanac={() => setAlmanacOpen(true)}
         searchInputRef={searchInputRef}
         featureIndex={featureIndex}
         onJumpProvince={handleSelectProvince}
         onJumpTile={handleJumpTile}
+        onJumpSite={handleSelectSite}
         onJumpView={flyTo}
       />
 
+      {/* Historical Era Filter Bar when History Layer is enabled */}
+      {showHistory && (
+        <div
+          aria-label="Bộ lọc thời kỳ lịch sử"
+          className={`fixed top-[50px] z-[18] flex items-center gap-0.5 sm:gap-1 rounded-full border border-[#8e7645] bg-[#121a24]/94 px-1.5 sm:px-2 py-1 shadow-xl backdrop-blur-md transition-all [scrollbar-width:none] [&::-webkit-scrollbar]:hidden ${
+            leftPanelVisible && inspectorVisible
+              ? 'hidden lg:flex left-1/2 -translate-x-1/2'
+              : leftPanelVisible
+                ? 'hidden md:flex md:left-[340px]'
+                : inspectorVisible
+                  ? 'hidden sm:flex left-3'
+                  : 'left-1/2 -translate-x-1/2 max-w-[calc(100vw-1rem)] overflow-x-auto'
+          }`}
+        >
+          {ERA_ORDER.map((eraKey) => {
+            const meta = ERA_META[eraKey];
+            const count =
+              eraKey === 'all'
+                ? HISTORICAL_SITES.length
+                : HISTORICAL_SITES.filter((s) => s.era === eraKey).length;
+            const active = historyEra === eraKey;
+            return (
+              <button
+                key={eraKey}
+                type="button"
+                onClick={() => setHistoryEra(eraKey)}
+                title={`${meta.label} (${meta.period})`}
+                className={`inline-flex items-center gap-0.5 sm:gap-1 rounded-full px-2 sm:px-2.5 py-0.5 text-[10px] sm:text-[11px] font-semibold whitespace-nowrap transition-colors cursor-pointer ${
+                  active
+                    ? 'bg-[#d4af37] text-[#111822]'
+                    : 'text-slate-200 hover:bg-[#1a242d] hover:text-[#f6e3a1]'
+                }`}
+              >
+                <span>{meta.shortLabel}</span>
+                <span
+                  className={`text-[9px] tabular-nums ${
+                    active ? 'text-[#111822]/80' : 'text-slate-400'
+                  }`}
+                >
+                  ({count})
+                </span>
+              </button>
+            );
+          })}
+        </div>
+      )}
+
       <Leaderboard
-        provinces={provinces}
+        provinces={effectiveProvinces}
         activeLayer={activeLayer}
         selectedProvince={selectedProvince}
         onSelectProvince={handleSelectProvince}
         onClearProvince={() => {
+          setSelectedSite(null);
           setSelectedProvince(null);
-          setSelectedTile(null);
+          setSelectedTileH3(null);
         }}
         open={leaderboardOpen}
         onToggleOpen={handleToggleLeaderboard}
@@ -597,6 +871,14 @@ export function App() {
         }}
         onUseHint={handleUseQuestHint}
         onResetProgress={handleResetQuests}
+        tours={STORY_TOURS}
+        activeTourId={activeTourId}
+        tourStepIdx={tourStepIdx}
+        onStartTour={handleStartTour}
+        onChangeTourStep={(idx) => {
+          if (activeTourId) applyTourStep(activeTourId, idx);
+        }}
+        onExitTour={handleExitTour}
       />
 
       <LayerDock
@@ -608,12 +890,14 @@ export function App() {
         onToggleBanners={() => setShowBanners((v) => !v)}
         showInfra={showInfra}
         onToggleInfra={() => setShowInfra((v) => !v)}
-        inspectorOpen={Boolean(selectedTile || activeProvinceSummary)}
+        showHistory={showHistory}
+        onToggleHistory={() => setShowHistory((v) => !v)}
+        inspectorOpen={inspectorVisible}
         onJumpView={flyTo}
       />
 
       <Minimap
-        tiles={tiles}
+        tiles={effectiveTiles}
         tileCoords={tileCoords}
         activeLayer={activeLayer}
         selectedProvince={selectedProvince}
@@ -629,14 +913,14 @@ export function App() {
       />
 
       <HistogramLegend
-        tiles={tiles}
+        tiles={effectiveTiles}
         totalFeatures={featureIndex.length}
         activeLayer={activeLayer}
         lockedRange={lockedScoreRange}
         hoveredRange={hoveredScoreRange}
         onLockedRangeChange={setLockedScoreRange}
         onHoveredRangeChange={setHoveredScoreRange}
-        isInspectorOpen={Boolean(selectedTile || activeProvinceSummary)}
+        isInspectorOpen={inspectorVisible}
         open={legendOpen}
         onToggleOpen={handleToggleLegend}
       />
@@ -644,12 +928,28 @@ export function App() {
       <TileInspector
         tile={selectedTile}
         provinceSummary={activeProvinceSummary}
+        selectedSite={selectedSite}
+        homeProvince={homeProvince}
+        totalProvinces={effectiveProvinces.length}
+        adminMode={adminMode}
         nationalAvg={nationalAvg}
         appMode={appMode}
         onFlyProvince={handleSelectProvince}
-        onCompareProvince={() => setCompareOpen(true)}
+        onCompareProvince={(prov) => {
+          setCompareInitA(prov);
+          setCompareInitB(null);
+          setCompareOpen(true);
+        }}
+        onCompareWithHome={(prov) => {
+          setCompareInitA(homeProvince);
+          setCompareInitB(prov);
+          setCompareOpen(true);
+        }}
+        onToggleHomeProvince={handleToggleHomeProvince}
+        onSelectSite={handleSelectSite}
         onClose={() => {
-          setSelectedTile(null);
+          setSelectedSite(null);
+          setSelectedTileH3(null);
           setSelectedProvince(null);
         }}
       />
@@ -659,9 +959,13 @@ export function App() {
           <ProvinceCompare
             open={compareOpen}
             onClose={() => setCompareOpen(false)}
-            provinces={provinces}
+            provinces={effectiveProvinces}
+            tiles={effectiveTiles}
             appMode={appMode}
-            initialProvinceA={selectedProvince}
+            adminMode={adminMode}
+            homeProvince={homeProvince}
+            initialProvinceA={compareInitA ?? selectedProvince}
+            initialProvinceB={compareInitB}
             onFlyProvince={handleSelectProvince}
           />
         )}
@@ -670,9 +974,13 @@ export function App() {
           <AlmanacModal
             open={almanacOpen}
             onClose={() => setAlmanacOpen(false)}
-            provinces={provinces}
-            totalTiles={tiles.length}
+            provinces={effectiveProvinces}
+            totalTiles={effectiveTiles.length}
             totalFeatures={featureIndex.length}
+            adminMode={adminMode}
+            onToggleAdminMode={handleToggleAdminMode}
+            onStartTour={handleStartTour}
+            onSelectSite={handleSelectSite}
           />
         )}
       </Suspense>

@@ -1,14 +1,50 @@
-import { Lightbulb, MapPin, Mountain, Navigation, Scale, X } from 'lucide-react';
-import type { AppMode, HexTile, HexYields, ProvinceSummary, YieldKey } from '../types/hex';
-import { LAYER_META, STUDENT_YIELD_LABELS, TERRAIN_LABELS_VI, YIELD_KEYS } from '../utils/mapMeta';
+import {
+  Compass,
+  Heart,
+  Home,
+  Landmark,
+  Lightbulb,
+  MapPin,
+  Mountain,
+  Navigation,
+  Scale,
+  X,
+} from 'lucide-react';
+import type {
+  AdminMode,
+  AppMode,
+  HexTile,
+  HexYields,
+  HistoricalSite,
+  ProvinceSummary,
+  YieldKey,
+} from '../types/hex';
+import { CATEGORY_LABELS_VI, ERA_META, HISTORICAL_SITES } from '../data/historySites';
+import { mapProvinceTo2025 } from '../data/admin2025';
+import {
+  LAYER_META,
+  STUDENT_YIELD_LABELS,
+  TERRAIN_LABELS_VI,
+  YIELD_KEYS,
+  formatAreaVi,
+  formatDensityVi,
+  formatPopulationVi,
+} from '../utils/mapMeta';
 
 interface TileInspectorProps {
   tile: HexTile | null;
   provinceSummary: ProvinceSummary | null;
+  selectedSite: HistoricalSite | null;
+  homeProvince: string | null;
+  totalProvinces: number;
+  adminMode: AdminMode;
   nationalAvg: HexYields;
   appMode: AppMode;
   onFlyProvince: (province: string) => void;
   onCompareProvince: (province: string) => void;
+  onCompareWithHome: (province: string) => void;
+  onToggleHomeProvince: (province: string) => void;
+  onSelectSite: (site: HistoricalSite) => void;
   onClose: () => void;
 }
 
@@ -77,25 +113,46 @@ function buildCausalReasons(
 export function TileInspector({
   tile,
   provinceSummary,
+  selectedSite,
+  homeProvince,
+  totalProvinces,
+  adminMode,
   nationalAvg,
   appMode,
   onFlyProvince,
   onCompareProvince,
+  onCompareWithHome,
+  onToggleHomeProvince,
+  onSelectSite,
   onClose,
 }: TileInspectorProps) {
-  if (!tile && !provinceSummary) return null;
+  if (!tile && !provinceSummary && !selectedSite) return null;
 
-  const provinceName = tile?.province ?? provinceSummary?.province ?? '';
+  const rawProvince = selectedSite?.province ?? tile?.province ?? provinceSummary?.province ?? '';
+  const provinceName =
+    adminMode === '34' && provinceSummary
+      ? provinceSummary.province
+      : adminMode === '34'
+        ? mapProvinceTo2025(rawProvince).province
+        : rawProvince;
   const regionName = tile?.region ?? provinceSummary?.region ?? '';
+  const isHome = Boolean(provinceName && homeProvince === provinceName);
+  const provinceSites = HISTORICAL_SITES.filter((s) =>
+    adminMode === '34'
+      ? mapProvinceTo2025(s.province).province === provinceName
+      : s.province === provinceName,
+  );
   const displayYields: HexYields = tile
     ? tile.yields
-    : {
-        pop: Math.round(provinceSummary!.avgYields.pop),
-        prod: Math.round(provinceSummary!.avgYields.prod),
-        food: Math.round(provinceSummary!.avgYields.food),
-        energy: Math.round(provinceSummary!.avgYields.energy),
-        trade: Math.round(provinceSummary!.avgYields.trade),
-      };
+    : provinceSummary
+      ? {
+          pop: Math.round(provinceSummary.avgYields.pop),
+          prod: Math.round(provinceSummary.avgYields.prod),
+          food: Math.round(provinceSummary.avgYields.food),
+          energy: Math.round(provinceSummary.avgYields.energy),
+          trade: Math.round(provinceSummary.avgYields.trade),
+        }
+      : { pop: 0, prod: 0, food: 0, energy: 0, trade: 0 };
 
   return (
     <aside className="civ-scroll fixed right-0 top-[42px] bottom-0 z-20 w-full sm:w-[344px] overflow-y-auto border-l border-[#8e7645] bg-[#121a24]/97 shadow-2xl backdrop-blur-md">
@@ -107,27 +164,192 @@ export function TileInspector({
         <div className="flex items-start justify-between gap-2">
           <div className="min-w-0">
             <p className="text-[10px] uppercase tracking-[0.18em] text-[#d4af37]">
-              {tile ? 'Thông tin ô lục giác' : 'Tổng quan Tỉnh/Thành'}
+              {selectedSite
+                ? 'Di tích Lịch sử & Văn hóa'
+                : tile
+                  ? 'Thông tin ô lục giác'
+                  : 'Tổng quan Tỉnh/Thành'}
             </p>
-            <h2 className="font-display text-lg font-bold text-[#f6e3a1] leading-snug">
-              {provinceName}
-            </h2>
-            <p className="text-xs text-slate-300">{regionName}</p>
+            <div className="flex items-center gap-1.5 flex-wrap">
+              <h2 className="font-display text-lg font-bold text-[#f6e3a1] leading-snug">
+                {provinceName}
+              </h2>
+              {isHome && (
+                <span className="inline-flex items-center gap-1 rounded-full border border-emerald-400/60 bg-emerald-950/70 px-2 py-0.5 text-[10px] font-semibold text-emerald-300">
+                  <Home className="h-2.5 w-2.5" />
+                  Địa phương em
+                </span>
+              )}
+            </div>
+            {regionName && <p className="text-xs text-slate-300">{regionName}</p>}
+            {provinceSummary?.mergedFrom && provinceSummary.mergedFrom.length > 1 && (
+              <p className="text-[10px] text-amber-200/85 mt-0.5">
+                Hợp nhất (NQ 202/2025): {provinceSummary.mergedFrom.join(' + ')}
+              </p>
+            )}
+            {tile?.oldProvince && tile.oldProvince !== provinceName && (
+              <p className="text-[10px] text-slate-400 mt-0.5">
+                Địa bàn trước 2025: {tile.oldProvince}
+              </p>
+            )}
           </div>
-          <button
-            type="button"
-            onClick={onClose}
-            className="rounded-md border border-slate-700 bg-[#1a242d] p-1 text-slate-300 hover:border-[#d4af37] hover:text-white cursor-pointer"
-            aria-label="Đóng bảng chi tiết"
-          >
-            <X className="h-4 w-4" />
-          </button>
+          <div className="flex items-center gap-1 shrink-0">
+            {provinceName && (
+              <button
+                type="button"
+                onClick={() => onToggleHomeProvince(provinceName)}
+                title={
+                  isHome
+                    ? `Bỏ ghim ${provinceName} khỏi Địa phương em`
+                    : `Đặt ${provinceName} làm Địa phương em (Lớp 4 / GD địa phương)`
+                }
+                aria-pressed={isHome}
+                className={`rounded-md border p-1.5 transition-colors cursor-pointer ${
+                  isHome
+                    ? 'border-emerald-400/75 bg-emerald-950/80 text-emerald-300'
+                    : 'border-slate-700 bg-[#1a242d] text-slate-300 hover:border-emerald-400/60 hover:text-emerald-300'
+                }`}
+              >
+                <Heart className={`h-3.5 w-3.5 ${isHome ? 'fill-emerald-400' : ''}`} />
+              </button>
+            )}
+            <button
+              type="button"
+              onClick={onClose}
+              className="rounded-md border border-slate-700 bg-[#1a242d] p-1 text-slate-300 hover:border-[#d4af37] hover:text-white cursor-pointer"
+              aria-label="Đóng bảng chi tiết"
+            >
+              <X className="h-4 w-4" />
+            </button>
+          </div>
         </div>
 
+        {/* Selected Historical Site Card */}
+        {selectedSite && (
+          <div className="rounded-lg border border-[#d4af37]/65 bg-gradient-to-b from-[#231d12]/95 to-[#161b22]/95 p-3 space-y-2">
+            <div className="flex items-start justify-between gap-2">
+              <div className="flex items-center gap-1.5 min-w-0">
+                <Landmark className="h-4 w-4 text-[#f6e3a1] shrink-0" />
+                <h3 className="text-xs font-bold text-[#f6e3a1] leading-snug">
+                  {selectedSite.name}
+                </h3>
+              </div>
+              <span className="rounded bg-[#d4af37]/20 px-1.5 py-0.5 text-[10px] font-bold text-[#f6e3a1] shrink-0">
+                {selectedSite.yearLabel}
+              </span>
+            </div>
+
+            <div className="flex flex-wrap gap-1">
+              <span
+                className="rounded px-1.5 py-0.5 text-[9px] font-semibold bg-[#0b1116]"
+                style={{ color: ERA_META[selectedSite.era].accent }}
+              >
+                {ERA_META[selectedSite.era].shortLabel}
+              </span>
+              <span className="rounded bg-[#0b1116] px-1.5 py-0.5 text-[9px] text-slate-300">
+                {CATEGORY_LABELS_VI[selectedSite.category]}
+              </span>
+              <span className="rounded border border-emerald-500/35 bg-emerald-950/60 px-1.5 py-0.5 text-[9px] text-emerald-300">
+                {selectedSite.curriculumTag}
+              </span>
+            </div>
+
+            <p className="text-[11px] leading-relaxed text-slate-200">{selectedSite.summary}</p>
+
+            <div className="rounded border border-amber-500/35 bg-[#0b1116]/75 px-2.5 py-1.5 text-[10px] leading-relaxed text-amber-200">
+              <span className="font-semibold inline-flex items-center gap-1 text-[#f6e3a1]">
+                <Compass className="h-3 w-3 text-[#d4af37]" />
+                Góc nhìn Địa lí – Lịch sử:
+              </span>{' '}
+              {selectedSite.geoConnection}
+            </div>
+          </div>
+        )}
+
         {/* Archipelago Sovereignty Badge */}
-        {tile?.archipelago && (
+        {(tile?.archipelago || selectedSite?.archipelago) && (
           <div className="rounded-lg border border-[#d4af37]/60 bg-[#d4af37]/12 px-3 py-2 text-xs text-[#f6e3a1]">
-            Chủ quyền biển đảo Việt Nam: <strong>{tile.archipelago}</strong> ({provinceName})
+            Chủ quyền biển đảo Việt Nam:{' '}
+            <strong>{tile?.archipelago ?? selectedSite?.archipelago}</strong> ({provinceName})
+          </div>
+        )}
+
+        {/* Real GSO Provincial Demographics & Economy */}
+        {provinceSummary?.stats && (
+          <div className="rounded-lg border border-[#d4af37]/45 bg-gradient-to-b from-[#1a242d] to-[#131b23] p-3 space-y-2.5">
+            <div className="flex items-center justify-between gap-2">
+              <p className="text-[10px] font-bold uppercase tracking-wider text-[#f3dca0]">
+                Số liệu Thực tế (GSO)
+              </p>
+              <span className="text-[10px] text-slate-400">
+                {provinceSummary.province} · {adminMode === '34' ? '34 tỉnh' : '63 tỉnh'}
+              </span>
+            </div>
+
+            <div className="grid grid-cols-2 gap-2 text-xs">
+              <div className="rounded-md border border-slate-700/70 bg-[#0b1116]/75 px-2.5 py-2">
+                <span className="text-[10px] text-slate-400 block">Dân số</span>
+                <span className="text-sm font-bold text-amber-300 tabular-nums">
+                  {formatPopulationVi(provinceSummary.stats.population)}
+                </span>
+                <span className="block text-[10px] text-slate-300 tabular-nums mt-0.5">
+                  {provinceSummary.stats.popSharePct}% cả nước · #{provinceSummary.stats.popRank}/{totalProvinces}
+                </span>
+              </div>
+
+              <div className="rounded-md border border-slate-700/70 bg-[#0b1116]/75 px-2.5 py-2">
+                <span className="text-[10px] text-slate-400 block">Diện tích</span>
+                <span className="text-sm font-bold text-emerald-300 tabular-nums">
+                  {formatAreaVi(provinceSummary.stats.areaKm2)}
+                </span>
+                <span className="block text-[10px] text-slate-300 tabular-nums mt-0.5">
+                  {provinceSummary.stats.areaSharePct}% cả nước · #{provinceSummary.stats.areaRank}/{totalProvinces}
+                </span>
+              </div>
+
+              <div className="rounded-md border border-slate-700/70 bg-[#0b1116]/75 px-2.5 py-1.5">
+                <span className="text-[10px] text-slate-400 block">Mật độ dân số</span>
+                <span className="font-semibold text-slate-100 tabular-nums">
+                  {formatDensityVi(provinceSummary.stats.densityKm2)}
+                </span>
+              </div>
+
+              {provinceSummary.stats.urbanRatePct !== undefined && (
+                <div className="rounded-md border border-slate-700/70 bg-[#0b1116]/75 px-2.5 py-1.5">
+                  <span className="text-[10px] text-slate-400 block">Tỷ lệ đô thị hóa</span>
+                  <span className="font-semibold text-cyan-300 tabular-nums">
+                    {provinceSummary.stats.urbanRatePct}% dân thành thị
+                  </span>
+                </div>
+              )}
+
+              {provinceSummary.stats.grdpPerCapitaUsd !== undefined && (
+                <div className="rounded-md border border-slate-700/70 bg-[#0b1116]/75 px-2.5 py-1.5">
+                  <span className="text-[10px] text-slate-400 block">GRDP / người</span>
+                  <span className="font-semibold text-[#f6e3a1] tabular-nums">
+                    ${provinceSummary.stats.grdpPerCapitaUsd.toLocaleString('en-US')}/năm
+                  </span>
+                  {provinceSummary.stats.grdpSharePct !== undefined && (
+                    <span className="block text-[10px] text-slate-400 tabular-nums">
+                      Chiếm {provinceSummary.stats.grdpSharePct}% GRDP VN
+                      {provinceSummary.stats.grdpPerCapitaRank
+                        ? ` · #${provinceSummary.stats.grdpPerCapitaRank}`
+                        : ''}
+                    </span>
+                  )}
+                </div>
+              )}
+
+              {provinceSummary.stats.hdi !== undefined && (
+                <div className="rounded-md border border-slate-700/70 bg-[#0b1116]/75 px-2.5 py-1.5">
+                  <span className="text-[10px] text-slate-400 block">Phát triển con người (HDI)</span>
+                  <span className="font-semibold text-violet-300 tabular-nums">
+                    {provinceSummary.stats.hdi.toFixed(3)}
+                    {provinceSummary.stats.hdiRank ? ` (#${provinceSummary.stats.hdiRank}/${totalProvinces})` : ''}
+                  </span>
+                </div>
+              )}
+            </div>
           </div>
         )}
 
@@ -154,9 +376,9 @@ export function TileInspector({
             provinceSummary && (
               <>
                 <div className="rounded-lg border border-slate-700/70 bg-[#1a242d] px-2.5 py-2">
-                  <span className="text-[10px] uppercase text-slate-400 block">Quy mô lưới</span>
+                  <span className="text-[10px] uppercase text-slate-400 block">Số ô bản đồ H3</span>
                   <span className="font-medium text-slate-100">
-                    {provinceSummary.hexCount} ô H3 (~{provinceSummary.hexCount * 36} km²)
+                    {provinceSummary.hexCount} ô (~36 km²/ô)
                   </span>
                 </div>
                 <div className="rounded-lg border border-slate-700/70 bg-[#1a242d] px-2.5 py-2">
@@ -172,8 +394,11 @@ export function TileInspector({
 
         {/* 5-Column Civ Yield Grid with National Rank */}
         <div>
-          <p className="text-[10px] uppercase tracking-wider text-slate-400 mb-2">
-            5 Chỉ số Đế chế {provinceSummary ? '· Thứ hạng tỉnh toàn quốc' : ''}
+          <p className="text-[10px] uppercase tracking-wider text-slate-400 mb-0.5">
+            Chỉ số Bản đồ nhiệt (0–100) {provinceSummary ? '· Thứ hạng mật độ/ô H3' : ''}
+          </p>
+          <p className="text-[10px] text-slate-400 mb-2">
+            Thang chuẩn hóa 0–100 theo từng ô ~36 km² để tô màu bản đồ, không phải tổng dân số.
           </p>
           <div className="grid grid-cols-5 gap-1.5">
             {YIELD_KEYS.map((key: YieldKey) => {
@@ -203,7 +428,9 @@ export function TileInspector({
                     {delta >= 0 ? `▲+${delta}` : `▼${delta}`}
                   </div>
                   {rank !== undefined && (
-                    <div className="text-[9px] text-slate-400 mt-0.5">#{rank}/63</div>
+                    <div className="text-[9px] text-slate-400 mt-0.5">
+                      #{rank}/{totalProvinces}
+                    </div>
                   )}
                 </div>
               );
@@ -302,26 +529,67 @@ export function TileInspector({
           </div>
         )}
 
+        {/* Historical Sites in Province */}
+        {provinceSites.length > 0 && (
+          <div>
+            <p className="text-[10px] uppercase tracking-wider text-slate-400 mb-1.5">
+              Di tích lịch sử tại {provinceName}
+            </p>
+            <div className="flex flex-wrap gap-1.5">
+              {provinceSites.map((site) => {
+                const active = selectedSite?.id === site.id;
+                return (
+                  <button
+                    key={site.id}
+                    type="button"
+                    onClick={() => onSelectSite(site)}
+                    className={`inline-flex items-center gap-1 rounded-md border px-2 py-1 text-[11px] transition-colors cursor-pointer ${
+                      active
+                        ? 'border-[#f6e3a1] bg-[#d4af37]/20 text-[#f6e3a1]'
+                        : 'border-[#d4af37]/35 bg-[#1a242d] text-amber-200 hover:border-[#d4af37]'
+                    }`}
+                  >
+                    <Landmark className="h-3 w-3 text-[#d4af37] shrink-0" />
+                    <span>{site.name}</span>
+                  </button>
+                );
+              })}
+            </div>
+          </div>
+        )}
+
         {/* Actions */}
         {provinceSummary && (
-          <div className="flex items-center gap-2">
-            <button
-              type="button"
-              onClick={() => onFlyProvince(provinceSummary.province)}
-              className="flex flex-1 min-w-0 items-center justify-center gap-1.5 rounded border border-[#e2c26d] bg-gradient-to-b from-[#c49f4c] to-[#8c6c28] px-3 py-2 text-xs font-bold uppercase tracking-wider text-[#111822] shadow hover:brightness-110 cursor-pointer"
-            >
-              <Navigation className="h-3.5 w-3.5 text-[#111822] shrink-0" />
-              <span className="truncate">Bay tới {provinceSummary.province}</span>
-            </button>
-            <button
-              type="button"
-              onClick={() => onCompareProvince(provinceSummary.province)}
-              title={`So sánh ${provinceSummary.province} với tỉnh/thành khác`}
-              className="inline-flex items-center justify-center gap-1.5 rounded border border-[#7a6439] bg-[#17212d] px-3 py-2 text-xs font-semibold text-[#f3dca0] hover:border-[#d4af37] hover:text-white cursor-pointer shrink-0"
-            >
-              <Scale className="h-3.5 w-3.5 text-[#d4af37]" />
-              <span>So sánh</span>
-            </button>
+          <div className="space-y-2">
+            <div className="flex items-center gap-2">
+              <button
+                type="button"
+                onClick={() => onFlyProvince(provinceSummary.province)}
+                className="flex flex-1 min-w-0 items-center justify-center gap-1.5 rounded border border-[#e2c26d] bg-gradient-to-b from-[#c49f4c] to-[#8c6c28] px-3 py-2 text-xs font-bold uppercase tracking-wider text-[#111822] shadow hover:brightness-110 cursor-pointer"
+              >
+                <Navigation className="h-3.5 w-3.5 text-[#111822] shrink-0" />
+                <span className="truncate">Bay tới {provinceSummary.province}</span>
+              </button>
+              <button
+                type="button"
+                onClick={() => onCompareProvince(provinceSummary.province)}
+                title={`So sánh ${provinceSummary.province} với tỉnh/thành khác`}
+                className="inline-flex items-center justify-center gap-1.5 rounded border border-[#7a6439] bg-[#17212d] px-3 py-2 text-xs font-semibold text-[#f3dca0] hover:border-[#d4af37] hover:text-white cursor-pointer shrink-0"
+              >
+                <Scale className="h-3.5 w-3.5 text-[#d4af37]" />
+                <span>So sánh</span>
+              </button>
+            </div>
+            {homeProvince && homeProvince !== provinceSummary.province && (
+              <button
+                type="button"
+                onClick={() => onCompareWithHome(provinceSummary.province)}
+                className="flex w-full items-center justify-center gap-1.5 rounded border border-emerald-500/45 bg-emerald-950/40 px-3 py-1.5 text-[11px] font-semibold text-emerald-200 hover:border-emerald-400 hover:bg-emerald-950/65 cursor-pointer"
+              >
+                <Home className="h-3.5 w-3.5 text-emerald-400 shrink-0" />
+                <span>Đối chiếu với Địa phương em ({homeProvince})</span>
+              </button>
+            )}
           </div>
         )}
       </div>

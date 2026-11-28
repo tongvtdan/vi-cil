@@ -7,17 +7,23 @@ import { GeoJsonLayer, IconLayer, PathLayer, TextLayer } from '@deck.gl/layers';
 import { H3HexagonLayer } from '@deck.gl/geo-layers';
 import { cellToParent, gridDisk } from 'h3-js';
 import type {
+  AdminMode,
   BasemapStyle,
   HexTile,
+  HistoricalEra,
+  HistoricalSite,
   InfraPathsData,
   ProvinceBorderProperties,
   ProvinceBordersGeoJson,
   ProvinceSummary,
   YieldLayerKey,
 } from '../types/hex';
+import { HISTORICAL_SITES } from '../data/historySites';
+import { mapProvinceTo2025 } from '../data/admin2025';
 import {
   CIV_SPRITES,
   classifyFeatureSprite,
+  getHistoricalSprite,
   type CivSpriteId,
 } from '../utils/civSprites';
 import {
@@ -29,6 +35,7 @@ import {
   VIETNAM_HIGHWAYS,
   VIETNAM_RAILWAYS,
   VIETNAM_REGIONS,
+  VIETNAM_REGIONS_34,
   VIETNAM_WONDERS,
   getHexFillColor,
   getTileScore,
@@ -172,7 +179,7 @@ function getCityCrest(province: string): ComponentType<{ className?: string }> {
   if (province === 'TP. Hồ Chí Minh') return Building2;
   if (province === 'Hải Phòng' || province === 'Đà Nẵng' || province === 'Khánh Hòa') return Anchor;
   if (province === 'Cần Thơ') return Wheat;
-  if (province === 'Thừa Thiên Huế' || province === 'Quảng Ninh') return Landmark;
+  if (province === 'Thừa Thiên Huế' || province === 'TP. Huế' || province === 'Quảng Ninh') return Landmark;
   return Ship;
 }
 
@@ -193,16 +200,22 @@ interface MapCanvasProps {
   viewState: MapViewState;
   onViewStateChange: (next: MapViewState) => void;
   activeLayer: YieldLayerKey;
+  adminMode: AdminMode;
   basemap: BasemapStyle;
   hexOpacity: number;
   is3D: boolean;
   showBanners: boolean;
   showInfra: boolean;
+  showHistory: boolean;
+  historyEra: HistoricalEra;
   selectedTile: HexTile | null;
   selectedProvince: string | null;
+  selectedSiteId: string | null;
+  homeProvince: string | null;
   scoreRange: [number, number] | null;
   onSelectTile: (tile: HexTile) => void;
   onSelectProvince: (province: string) => void;
+  onSelectSite: (site: HistoricalSite) => void;
 }
 
 export function MapCanvas({
@@ -214,16 +227,22 @@ export function MapCanvas({
   viewState,
   onViewStateChange,
   activeLayer,
+  adminMode,
   basemap,
   hexOpacity,
   is3D,
   showBanners,
   showInfra,
+  showHistory,
+  historyEra,
   selectedTile,
   selectedProvince,
+  selectedSiteId,
+  homeProvince,
   scoreRange,
   onSelectTile,
   onSelectProvince,
+  onSelectSite,
 }: MapCanvasProps) {
   const containerRef = useRef<HTMLDivElement | null>(null);
   const mapContainerRef = useRef<HTMLDivElement | null>(null);
@@ -237,6 +256,11 @@ export function MapCanvas({
   });
   const [hovered, setHovered] = useState<{
     tile: HexTile;
+    x: number;
+    y: number;
+  } | null>(null);
+  const [hoveredSite, setHoveredSite] = useState<{
+    site: HistoricalSite;
     x: number;
     y: number;
   } | null>(null);
@@ -294,6 +318,12 @@ export function MapCanvas({
       setHovered(null);
     }
   }, [hexOpacity]);
+
+  useEffect(() => {
+    if (!showHistory) {
+      setHoveredSite(null);
+    }
+  }, [showHistory]);
 
   // Sync MapLibre camera with Deck.gl viewState
   useEffect(() => {
@@ -475,7 +505,10 @@ export function MapCanvas({
       getHexagon: (d) => d.h3,
       getFillColor: (d) =>
         getHexFillColor(d, activeLayer, d.h3 === selectedH3, selectedProvince, scoreRange),
-      getElevation: (d) => getTileScore(d, activeLayer),
+      getElevation: (d) =>
+        activeLayer === 'elevation'
+          ? Math.min(100, Math.round((d.elev / 1800) * 100))
+          : getTileScore(d, activeLayer),
       getLineColor: (d) => {
         if (d.h3 === selectedH3) return [246, 212, 102, 255];
         if (d.h3 === hoveredH3) return [255, 250, 224, 255];
@@ -683,7 +716,7 @@ export function MapCanvas({
       zoomTier < 3
         ? new TextLayer<RegionLabel>({
             id: 'vn-region-labels',
-            data: VIETNAM_REGIONS,
+            data: adminMode === '34' ? VIETNAM_REGIONS_34 : VIETNAM_REGIONS,
             pickable: false,
             getPosition: (d) => d.position,
             getText: (d) => d.text,
@@ -719,7 +752,7 @@ export function MapCanvas({
     });
 
     return [wonderIconLayer, wonderLabelLayer, regionLabelLayer, sovereigntyLayer].filter(Boolean);
-  }, [zoomTier]);
+  }, [zoomTier, adminMode]);
 
   const provinceBordersLayer = useMemo(() => {
     if (!provinceBorders || hexOpacity <= 0) return null;
@@ -736,28 +769,117 @@ export function MapCanvas({
       getLineColor: (f) => {
         const prov = f.properties?.province;
         if (selectedProvince && prov === selectedProvince) return [246, 227, 161, 240];
+        if (homeProvince && prov === homeProvince) return [52, 211, 153, 215];
         if (hoveredProv && prov === hoveredProv) return [255, 250, 224, 150];
         return [212, 175, 55, 42];
       },
       getLineWidth: (f) => {
         const prov = f.properties?.province;
         if (selectedProvince && prov === selectedProvince) return 2.4;
+        if (homeProvince && prov === homeProvince) return 2.0;
         if (hoveredProv && prov === hoveredProv) return 1.5;
         return 0.7;
       },
       updateTriggers: {
-        getLineColor: [selectedProvince, hoveredProv],
-        getLineWidth: [selectedProvince, hoveredProv],
+        getLineColor: [selectedProvince, homeProvince, hoveredProv],
+        getLineWidth: [selectedProvince, homeProvince, hoveredProv],
       },
     });
-  }, [provinceBorders, hexOpacity, selectedProvince, hovered?.tile.province]);
+  }, [provinceBorders, hexOpacity, selectedProvince, homeProvince, hovered?.tile.province]);
+
+  const showHistoryLabels = viewState.zoom >= 5.3;
+  const largeHistoryIcons = viewState.zoom >= 6.4;
+
+  const historyLayers = useMemo(() => {
+    if (!showHistory) return [];
+    const filteredSites =
+      historyEra === 'all'
+        ? HISTORICAL_SITES
+        : HISTORICAL_SITES.filter((s) => s.era === historyEra);
+
+    const visibleLabels = filteredSites.filter(
+      (s) => showHistoryLabels || s.id === selectedSiteId,
+    );
+
+    const iconLayer = new IconLayer<HistoricalSite>({
+      id: 'vn-history-icons',
+      data: filteredSites,
+      pickable: true,
+      autoHighlight: true,
+      highlightColor: [246, 227, 161, 90],
+      getPosition: (d) => d.position,
+      getIcon: (d) => CIV_SPRITES[getHistoricalSprite(d.category)],
+      sizeUnits: 'pixels',
+      getSize: (d) => (d.id === selectedSiteId ? 34 : largeHistoryIcons ? 28 : 23),
+      alphaCutoff: 0.05,
+      onHover: (info: PickingInfo<HistoricalSite>) => {
+        if (info.object) {
+          setHoveredSite({ site: info.object, x: info.x, y: info.y });
+        } else {
+          setHoveredSite(null);
+        }
+      },
+      onClick: (info: PickingInfo<HistoricalSite>) => {
+        if (info.object) {
+          onSelectSite(info.object);
+          return true;
+        }
+        return false;
+      },
+      updateTriggers: {
+        getSize: [selectedSiteId, largeHistoryIcons],
+      },
+    });
+
+    const labelLayer = new TextLayer<HistoricalSite>({
+      id: 'vn-history-labels',
+      data: visibleLabels,
+      pickable: false,
+      getPosition: (d) => d.position,
+      getText: (d) => d.name,
+      getSize: 10.5,
+      getColor: (d) => (d.id === selectedSiteId ? [255, 248, 220, 255] : [253, 230, 138, 245]),
+      getPixelOffset: [0, 16],
+      fontFamily: '"Be Vietnam Pro", system-ui, sans-serif',
+      fontWeight: 600,
+      characterSet: 'auto',
+      background: true,
+      getBackgroundColor: (d) =>
+        d.id === selectedSiteId ? [66, 46, 16, 240] : [16, 23, 32, 228],
+      getBorderColor: (d) =>
+        d.id === selectedSiteId ? [246, 227, 161, 245] : [212, 175, 55, 165],
+      getBorderWidth: 1,
+      backgroundPadding: [5, 2],
+      getTextAnchor: 'middle',
+      getAlignmentBaseline: 'top',
+      updateTriggers: {
+        getColor: [selectedSiteId],
+        getBackgroundColor: [selectedSiteId],
+        getBorderColor: [selectedSiteId],
+      },
+    });
+
+    return [iconLayer, labelLayer];
+  }, [showHistory, historyEra, selectedSiteId, showHistoryLabels, largeHistoryIcons, onSelectSite]);
 
   const layers = useMemo(
     () =>
-      [coastalLayer, hexLayer, provinceBordersLayer, ...terrainAndInfraLayers, ...labelLayers].filter(
-        Boolean,
-      ),
-    [coastalLayer, hexLayer, provinceBordersLayer, terrainAndInfraLayers, labelLayers],
+      [
+        coastalLayer,
+        hexLayer,
+        provinceBordersLayer,
+        ...terrainAndInfraLayers,
+        ...labelLayers,
+        ...historyLayers,
+      ].filter(Boolean),
+    [
+      coastalLayer,
+      hexLayer,
+      provinceBordersLayer,
+      terrainAndInfraLayers,
+      labelLayers,
+      historyLayers,
+    ],
   );
 
   const projectedBanners = useMemo(() => {
@@ -775,7 +897,10 @@ export function MapCanvas({
     return MAJOR_CITIES.filter((c) => viewState.zoom >= c.minZoom)
       .map((city) => {
         const [x, y] = viewport.project(city.position);
-        const summary = provinceMap[city.province];
+        const mappedProv = provinceMap[city.province]
+          ? city.province
+          : mapProvinceTo2025(city.province).province;
+        const summary = provinceMap[mappedProv];
         const score = summary
           ? activeLayer === 'overview'
             ? Math.round(
@@ -786,9 +911,11 @@ export function MapCanvas({
                   summary.avgYields.trade) /
                   5,
               )
-            : Math.round(summary.avgYields[activeLayer])
+            : activeLayer === 'elevation'
+              ? Math.round(summary.avgElev ?? 0)
+              : Math.round(summary.avgYields[activeLayer])
           : null;
-        return { ...city, x, y, score, yields: summary?.avgYields ?? null };
+        return { ...city, province: mappedProv, x, y, score, yields: summary?.avgYields ?? null };
       })
       .filter(
         (b) =>
@@ -856,7 +983,7 @@ export function MapCanvas({
                   </span>
                 )}
                 <div
-                  className={`flex flex-col overflow-hidden rounded-full border shadow-[0_4px_14px_rgba(0,0,0,0.68)] transition-colors ${
+                  className={`flex flex-col overflow-hidden border shadow-[0_4px_14px_rgba(0,0,0,0.68)] transition-colors ${
                     showExpanded ? 'rounded-md' : 'rounded-full'
                   } ${
                     isActive
@@ -870,7 +997,9 @@ export function MapCanvas({
                         className="flex items-center gap-0.5 px-2 py-0.5 text-[10px] font-bold text-white tabular-nums"
                         style={{ backgroundColor: city.badgeColor }}
                       >
-                        <span>{city.score}</span>
+                        <span>
+                          {activeLayer === 'elevation' ? `${city.score}m` : city.score}
+                        </span>
                         <span className="text-[8px] opacity-85">▲</span>
                       </span>
                     )}
@@ -913,35 +1042,66 @@ export function MapCanvas({
       )}
 
       {/* Hover Tooltip */}
-      {hovered && (
+      {hoveredSite ? (
         <div
           style={{
-            left: Math.min(size.width - 250, Math.max(12, hovered.x + 14)),
-            top: Math.min(size.height - 150, Math.max(64, hovered.y + 14)),
+            left: Math.min(size.width - 260, Math.max(12, hoveredSite.x + 14)),
+            top: Math.min(size.height - 140, Math.max(64, hoveredSite.y + 14)),
           }}
-          className="pointer-events-none fixed z-30 w-56 rounded-lg border border-[#d4af37]/50 bg-[#141d24]/95 px-3 py-2 shadow-xl backdrop-blur-sm"
+          className="pointer-events-none fixed z-30 w-60 rounded-lg border border-[#f6e3a1]/70 bg-[#1a1610]/96 px-3 py-2 shadow-xl backdrop-blur-sm"
         >
           <div className="flex items-center justify-between gap-2">
             <span className="font-semibold text-xs text-[#f6e3a1] truncate">
-              {hovered.tile.archipelago ?? hovered.tile.province}
+              {hoveredSite.site.name}
             </span>
-            <span
-              className="text-xs font-bold tabular-nums shrink-0"
-              style={{ color: layerAccent }}
-            >
-              {getTileScore(hovered.tile, activeLayer)}/100
+            <span className="rounded bg-[#d4af37]/20 px-1.5 py-0.5 text-[10px] font-semibold text-[#f3dca0] shrink-0">
+              {hoveredSite.site.yearLabel}
             </span>
           </div>
-          <p className="text-[11px] text-slate-400 truncate">{hovered.tile.region}</p>
-          <p className="text-[11px] text-slate-300 mt-1">
-            {TERRAIN_LABELS_VI[hovered.tile.terrain] ?? hovered.tile.terrain} · {hovered.tile.elev} m
+          <p className="text-[11px] text-amber-200/90 mt-0.5">
+            {hoveredSite.site.archipelago ??
+              (adminMode === '34'
+                ? mapProvinceTo2025(hoveredSite.site.province).province
+                : hoveredSite.site.province)}{' '}
+            · {hoveredSite.site.curriculumTag}
           </p>
-          {hovered.tile.features.length > 0 && (
-            <p className="text-[10px] text-[#d4af37] mt-1 truncate">
-              {hovered.tile.features.slice(0, 2).join(' · ')}
-            </p>
-          )}
+          <p className="text-[10px] text-slate-300 mt-1 line-clamp-2">
+            {hoveredSite.site.summary}
+          </p>
         </div>
+      ) : (
+        hovered && (
+          <div
+            style={{
+              left: Math.min(size.width - 250, Math.max(12, hovered.x + 14)),
+              top: Math.min(size.height - 150, Math.max(64, hovered.y + 14)),
+            }}
+            className="pointer-events-none fixed z-30 w-56 rounded-lg border border-[#d4af37]/50 bg-[#141d24]/95 px-3 py-2 shadow-xl backdrop-blur-sm"
+          >
+            <div className="flex items-center justify-between gap-2">
+              <span className="font-semibold text-xs text-[#f6e3a1] truncate">
+                {hovered.tile.archipelago ?? hovered.tile.province}
+              </span>
+              <span
+                className="text-xs font-bold tabular-nums shrink-0"
+                style={{ color: layerAccent }}
+              >
+                {activeLayer === 'elevation'
+                  ? `${hovered.tile.elev} m`
+                  : `${getTileScore(hovered.tile, activeLayer)}/100`}
+              </span>
+            </div>
+            <p className="text-[11px] text-slate-400 truncate">{hovered.tile.region}</p>
+            <p className="text-[11px] text-slate-300 mt-1">
+              {TERRAIN_LABELS_VI[hovered.tile.terrain] ?? hovered.tile.terrain} · {hovered.tile.elev} m
+            </p>
+            {hovered.tile.features.length > 0 && (
+              <p className="text-[10px] text-[#d4af37] mt-1 truncate">
+                {hovered.tile.features.slice(0, 2).join(' · ')}
+              </p>
+            )}
+          </div>
+        )
       )}
     </div>
   );

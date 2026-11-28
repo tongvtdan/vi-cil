@@ -1,7 +1,12 @@
 import { useEffect, useMemo, useState } from 'react';
 import { BarChart3, ChevronDown, X } from 'lucide-react';
 import type { HexTile, YieldLayerKey } from '../types/hex';
-import { LAYER_META, getLayerScoreColor, getTileScore } from '../utils/mapMeta';
+import {
+  LAYER_META,
+  getLayerScoreColor,
+  getTileScore,
+  scoreToElevationLabel,
+} from '../utils/mapMeta';
 
 interface HistogramLegendProps {
   tiles: HexTile[];
@@ -69,6 +74,12 @@ export function HistogramLegend({
     return { count, pct };
   }, [tiles, activeLayer, previewRange]);
 
+  const highlandPct = useMemo(() => {
+    if (tiles.length === 0) return '0';
+    const hills = tiles.filter((t) => t.elev > 200).length;
+    return ((hills / tiles.length) * 100).toFixed(1);
+  }, [tiles]);
+
   useEffect(() => {
     if (dragStartBin === null) return;
     const handlePointerUp = () => {
@@ -109,7 +120,9 @@ export function HistogramLegend({
           <span>Phân bố</span>
           {lockedRange && (
             <span className="rounded bg-[#d4af37]/20 px-1.5 py-0.5 text-[10px] text-[#f6e3a1] tabular-nums">
-              {lockedRange[0]}–{lockedRange[1]}
+              {activeLayer === 'elevation'
+                ? `${scoreToElevationLabel(lockedRange[0])}–${scoreToElevationLabel(lockedRange[1])}`
+                : `${lockedRange[0]}–${lockedRange[1]}`}
             </span>
           )}
         </button>
@@ -158,7 +171,9 @@ export function HistogramLegend({
           {previewRange && matchedStats ? (
             <>
               <span className="font-medium text-[#f6e3a1] tabular-nums">
-                Điểm {previewRange[0]}–{previewRange[1]}
+                {activeLayer === 'elevation'
+                  ? `Độ cao ${scoreToElevationLabel(previewRange[0])}–${scoreToElevationLabel(previewRange[1])}`
+                  : `Điểm ${previewRange[0]}–${previewRange[1]}`}
               </span>
               <span className="text-slate-300 tabular-nums">
                 {matchedStats.count.toLocaleString('vi-VN')} ô ({matchedStats.pct}%)
@@ -166,7 +181,9 @@ export function HistogramLegend({
             </>
           ) : (
             <span className="text-[10px] text-slate-400">
-              Rê chuột hoặc kéo chọn khoảng điểm để lọc
+              {activeLayer === 'elevation'
+                ? 'Rê chuột hoặc kéo chọn đai độ cao để lọc'
+                : 'Rê chuột hoặc kéo chọn khoảng điểm để lọc'}
             </span>
           )}
         </div>
@@ -193,7 +210,11 @@ export function HistogramLegend({
                 key={idx}
                 role="button"
                 tabIndex={0}
-                aria-label={`Khoảng điểm ${binStart} đến ${binEnd}: ${count} ô`}
+                aria-label={
+                  activeLayer === 'elevation'
+                    ? `Đai độ cao ${scoreToElevationLabel(binStart)} đến ${scoreToElevationLabel(binEnd)}: ${count} ô`
+                    : `Khoảng điểm ${binStart} đến ${binEnd}: ${count} ô`
+                }
                 onPointerDown={(e) => {
                   e.preventDefault();
                   setDragStartBin(idx);
@@ -237,20 +258,34 @@ export function HistogramLegend({
         </div>
 
         {/* Scale ticks */}
-        <div className="flex justify-between text-[10px] text-slate-400 tabular-nums px-0.5">
-          <span>0</span>
-          <span>25</span>
-          <span>50</span>
-          <span>75</span>
-          <span>100</span>
-        </div>
+        {activeLayer === 'elevation' ? (
+          <div className="flex justify-between text-[10px] text-slate-400 tabular-nums px-0.5">
+            <span>0m</span>
+            <span>50m</span>
+            <span>200m</span>
+            <span>500m</span>
+            <span>1000m+</span>
+          </div>
+        ) : (
+          <div className="flex justify-between text-[10px] text-slate-400 tabular-nums px-0.5">
+            <span>0</span>
+            <span>25</span>
+            <span>50</span>
+            <span>75</span>
+            <span>100</span>
+          </div>
+        )}
 
         {/* Quick National Stats */}
         <div className="grid grid-cols-2 gap-1.5 border-t border-[#d4af37]/20 pt-2 text-[10px]">
           <div className="rounded-md bg-[#0b1116]/70 px-2 py-1">
-            <span className="text-slate-400 block">Tổng ô lục giác</span>
+            <span className="text-slate-400 block" title="SGK Địa lí tính cả đồi thấp & trung du (>50m) chiếm ~3/4 diện tích">
+              {activeLayer === 'elevation' ? 'Địa hình > 200 m' : 'Tổng ô lục giác'}
+            </span>
             <span className="font-semibold text-[#f3dca0] tabular-nums">
-              {tiles.length.toLocaleString('vi-VN')} ô H3
+              {activeLayer === 'elevation'
+                ? `${highlandPct}% (SGK >50m ~3/4)`
+                : `${tiles.length.toLocaleString('vi-VN')} ô H3`}
             </span>
           </div>
           <div className="rounded-md bg-[#0b1116]/70 px-2 py-1">

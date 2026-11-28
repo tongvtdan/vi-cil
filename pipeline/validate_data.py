@@ -14,9 +14,19 @@ ROOT_DIR = Path(__file__).resolve().parent.parent
 DATA_DIR = ROOT_DIR / "web" / "public" / "data"
 HEX_PATH = DATA_DIR / "vn_hex_grid.json"
 SUMMARY_PATH = DATA_DIR / "provinces_summary.json"
+BORDERS_34_PATH = DATA_DIR / "vn_provinces_borders_34.geojson"
 
 MAX_HEX_JSON_BYTES = 5 * 1024 * 1024
+MAX_BORDERS_34_BYTES = 500 * 1024
 YIELD_KEYS = ("pop", "prod", "food", "energy", "trade")
+EXPECTED_REGIONS_34 = {
+    "Trung du và miền núi phía Bắc",
+    "Đồng bằng sông Hồng",
+    "Bắc Trung Bộ",
+    "Duyên hải Nam Trung Bộ và Tây Nguyên",
+    "Đông Nam Bộ",
+    "Đồng bằng sông Cửu Long",
+}
 
 
 def fail(msg: str) -> None:
@@ -138,12 +148,88 @@ def main() -> None:
         if ranks != list(range(1, 64)):
             fail(f"Ranks for '{k}' do not cover 1..63 cleanly")
 
+    # Validate real GSO stats in provinces_summary.json
+    pop_ranks: list[int] = []
+    pop_share_sum = 0.0
+    for s in summaries:
+        st = s.get("stats")
+        if not isinstance(st, dict):
+            fail(f"Missing real GSO stats on province summary: {s.get('province')}")
+        if not (isinstance(st.get("population"), (int, float)) and st["population"] > 0):
+            fail(f"Invalid stats.population on {s.get('province')}: {st.get('population')}")
+        if not (isinstance(st.get("areaKm2"), (int, float)) and st["areaKm2"] > 0):
+            fail(f"Invalid stats.areaKm2 on {s.get('province')}: {st.get('areaKm2')}")
+        if not (isinstance(st.get("densityKm2"), (int, float)) and st["densityKm2"] > 0):
+            fail(f"Invalid stats.densityKm2 on {s.get('province')}: {st.get('densityKm2')}")
+        pop_ranks.append(int(st.get("popRank", 0)))
+        pop_share_sum += float(st.get("popSharePct", 0.0))
+
+    if sorted(pop_ranks) != list(range(1, 64)):
+        fail("stats.popRank does not cover 1..63 cleanly")
+    if not (99.5 <= pop_share_sum <= 100.5):
+        fail(f"Sum of stats.popSharePct out of range: {pop_share_sum:.2f}%")
+
+    # Validate vn_provinces_borders_34.geojson
+    if not BORDERS_34_PATH.exists():
+        fail(f"Missing {BORDERS_34_PATH}")
+    borders_34_bytes = BORDERS_34_PATH.stat().st_size
+    borders_34_kb = borders_34_bytes / 1024.0
+    if borders_34_bytes >= MAX_BORDERS_34_BYTES:
+        fail(f"vn_provinces_borders_34.geojson exceeds 500 KB limit: {borders_34_kb:.1f} KB")
+
+    borders_34 = json.loads(BORDERS_34_PATH.read_text(encoding="utf-8"))
+    b34_features = borders_34.get("features") if isinstance(borders_34, dict) else None
+    if not isinstance(b34_features, list) or len(b34_features) != 36:
+        fail(
+            f"Expected 36 features in vn_provinces_borders_34.geojson, got {len(b34_features) if isinstance(b34_features, list) else type(b34_features)}"
+        )
+
+    mainland_34: set[str] = set()
+    regions_34: set[str] = set()
+    arch_34: dict[str, str] = {}
+    for feat in b34_features:
+        props = feat.get("properties") or {}
+        prov = props.get("province")
+        reg = props.get("region")
+        is_arch = bool(props.get("is_archipelago"))
+        arch = props.get("archipelago")
+        if not isinstance(prov, str) or not prov.strip():
+            fail("Missing province in vn_provinces_borders_34.geojson feature")
+        if not isinstance(reg, str) or not reg.strip():
+            fail(f"Missing region in vn_provinces_borders_34.geojson for {prov}")
+        regions_34.add(reg)
+        if is_arch:
+            if not isinstance(arch, str):
+                fail(f"Archipelago feature missing archipelago name: {props}")
+            arch_34[arch] = prov
+        else:
+            mainland_34.add(prov)
+
+    if len(mainland_34) != 34:
+        fail(f"Expected 34 unique mainland provinces in vn_provinces_borders_34.geojson, got {len(mainland_34)}")
+    if arch_34.get("Quần đảo Hoàng Sa") != "Đà Nẵng":
+        fail(f"Hoàng Sa missing or wrong province in 34-border GeoJSON: {arch_34}")
+    if arch_34.get("Quần đảo Trường Sa") != "Khánh Hòa":
+        fail(f"Trường Sa missing or wrong province in 34-border GeoJSON: {arch_34}")
+    if regions_34 != EXPECTED_REGIONS_34:
+        fail(f"34-border regions mismatch: {regions_34} vs {EXPECTED_REGIONS_34}")
+
     print("=== VALIDATION REPORT ===")
-    print(f"vn_hex_grid.json      : {len(tiles)} tiles, {hex_mb:.2f} MB (< 5.00 MB OK)")
-    print(f"provinces_summary.json: {len(summaries)} provinces")
-    print(f"Hoàng Sa H3 tiles     : {hoang_sa_tiles}")
-    print(f"Trường Sa H3 tiles    : {truong_sa_tiles}")
-    print(f"Tiles with OSM labels : {tiles_with_features}")
+    print(f"vn_hex_grid.json          : {len(tiles)} tiles, {hex_mb:.2f} MB (< 5.00 MB OK)")
+    print(f"provinces_summary.json    : {len(summaries)} provinces")
+    print(f"vn_provinces_borders_34   : {len(b34_features)} features (34 provinces + 2 archipelagos), {borders_34_kb:.1f} KB")
+    print(f"Hoàng Sa H3 tiles         : {hoang_sa_tiles}")
+    print(f"Trường Sa H3 tiles        : {truong_sa_tiles}")
+    print(f"Tiles with OSM labels     : {tiles_with_features}")
+    print("\nTop 5 Provinces by Real Population (GSO):")
+    top5_pop = sorted(summaries, key=lambda s: s["stats"]["popRank"])[:5]
+    print(
+        "  "
+        + ", ".join(
+            f"{s['province']} ({s['stats']['population'] / 1_000_000:.2f}M, {s['stats']['popSharePct']}%)"
+            for s in top5_pop
+        )
+    )
     print("\nTop 5 Provinces per Empire Yield (avgYields):")
     for k in YIELD_KEYS:
         top5 = sorted(summaries, key=lambda s: s["ranks"][k])[:5]

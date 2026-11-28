@@ -1,17 +1,18 @@
-# Vietnam Civ (`vi-cil`)
+# Vietnam Civ (`vi-cil`) · v1.0.0
 
-Bản đồ chiến thuật tương tác dạng lưới lục giác **Uber H3** toàn lãnh thổ Việt Nam mang phong cách *Civilization*, trực quan hóa dữ liệu địa lý, dân số, công nghiệp, nông nghiệp, năng lượng và giao thương từ nguồn mở **OpenStreetMap** và ranh giới hành chính **63 tỉnh/thành** (bao gồm đầy đủ hai quần đảo **Hoàng Sa** và **Trường Sa**).
+Bản đồ chiến thuật tương tác dạng lưới lục giác **Uber H3** toàn lãnh thổ Việt Nam mang phong cách *Civilization*, trực quan hóa dữ liệu địa hình, dân số, công nghiệp, nông nghiệp, năng lượng, giao thương và dòng chảy lịch sử từ nguồn mở **OpenStreetMap**, **SRTM90m DEM** và số liệu **Tổng cục Thống kê (GSO)** — hỗ trợ chuyển đổi linh hoạt giữa **34 tỉnh/thành & 6 vùng mới (NQ 202/2025/QH15 & TT 17/2025/TT-BGDĐT)** và **63 tỉnh/thành**, bao gồm đầy đủ hai quần đảo **Hoàng Sa** và **Trường Sa**.
 
-## Tính năng chính
+## Tính năng chính (v1.0.0)
 
-- **Lưới lục giác H3 (resolution 6):** ~8.510 ô lục giác (~36 km²/ô) phủ kín đất liền, các đảo lớn (Phú Quốc, Côn Đảo, Cát Bà, Lý Sơn...) cùng quần đảo Hoàng Sa (Đà Nẵng) và Trường Sa (Khánh Hòa).
-- **6 lớp dữ liệu bản đồ & nâng khối 3D:** Tổng quan Đế chế, Dân số & Đô thị, Sản xuất & Công nghiệp, Lương thực & Nông nghiệp, Năng lượng & Hạ tầng, Giao thương & Kết nối.
-- **Empire Leaderboard:** Bảng xếp hạng Top 10 Tỉnh/Thành dẫn đầu theo từng chỉ số, bấm để bay camera (`flyTo`) và làm nổi bật ranh giới ô của tỉnh.
-- **Interactive Histogram Legend:** Biểu đồ phân bố điểm 0–100 cho phép rê chuột hoặc kéo chọn khoảng điểm để lọc trực tiếp các ô lục giác trên bản đồ, kèm thống kê nhanh toàn quốc.
-- **Tile & Province Inspector + Tìm kiếm nhanh (`/`):** Xem thứ hạng toàn quốc (`#rank/63`), so sánh trung bình cả nước và danh sách công trình hạ tầng thực tế (sân bay, cảng biển, KCN, nhà máy điện...).
-- **Chế độ Giáo dục (Education Mode):** Chuyển đổi giữa chế độ **Học sinh** (giải thích nhân–quả vì sao vùng đạt điểm cao) và **Chuyên sâu**; tích hợp 9 **Nhiệm vụ Khám phá Địa lý** lưu huy hiệu cục bộ, công cụ **So sánh 2 Tỉnh/Thành** và **Cẩm nang Địa lý (Civilopedia)** về 6 vùng kinh tế & phương pháp luận dữ liệu.
-- **Đa bản đồ nền (Multi-Basemap Switcher):** Chuyển đổi mượt mà giữa 4 kiểu nền (*Civilization*, *Vệ tinh thật*, *Địa hình*, *Đường phố*) kèm tùy chỉnh độ mờ lưới lục giác H3 (100% / 55% / Ẩn lưới).
-- **URL Hash State:** Chia sẻ trực tiếp góc nhìn, lớp dữ liệu, chế độ 3D, bản đồ nền, chế độ hiển thị và tỉnh/ô đang chọn qua URL.
+- **Lưới lục giác H3 (resolution 6):** 8.510 ô lục giác (~36 km²/ô) phủ kín đất liền, các đảo lớn (Phú Quốc, Côn Đảo, Cát Bà, Lý Sơn...) cùng quần đảo Hoàng Sa (Đà Nẵng, 24 ô) và Trường Sa (Khánh Hòa, 243 ô).
+- **Chuyển đổi hành chính 34 tỉnh (2025) / 63 tỉnh:** Gộp ranh giới địa lý thực (`vn_provinces_borders_34.geojson`), cộng dồn dân số – diện tích – GRDP và tái xếp hạng tự động theo thời gian thực.
+- **7 lớp dữ liệu bản đồ & nâng khối 3D:** Tổng quan Đế chế, Địa hình & Độ cao Atlat (SRTM90m DEM), Dân số & Đô thị, Sản xuất & Công nghiệp, Lương thực & Nông nghiệp, Năng lượng & Hạ tầng, Giao thương & Kết nối.
+- **Lớp Di tích Lịch sử & 3 Hành trình Chủ đề chung GDPT 2018:** 21 di tích gắn với 3 thời kỳ (*Dựng nước*, *Phong kiến*, *Hiện đại*) và cột mốc chủ quyền Biển Đông, kèm 3 hành trình camera tự động (*Văn minh châu thổ*, *Đô thị lịch sử*, *Chủ quyền Biển Đông*).
+- **16 Nhiệm vụ Khám phá & Câu hỏi "Vì sao?":** Phân theo 3 cấp học (Tiểu học, THCS, THPT), tự động chấm điểm theo chế độ 34/63 tỉnh, giải thích nhân–quả và lưu huy hiệu cục bộ.
+- **Empire Leaderboard & Interactive Histogram Legend:** Bảng xếp hạng Top 10 Tỉnh/Thành dẫn đầu theo từng chỉ số (dân số thực tế GSO, độ cao TB, hoặc mật độ/ô H3) và biểu đồ phân bố 20 cột lọc trực tiếp trên bản đồ.
+- **Tile & Province Inspector + Tìm kiếm nhanh (`/`):** Xem thứ hạng toàn quốc, số liệu thực tế GSO (dân số, diện tích, mật độ, tỷ lệ đô thị hóa, GRDP/người, HDI), ghim **Địa phương em** và tìm kiếm cả tên tỉnh cũ sau sáp nhập.
+- **So sánh Địa phương & Vùng kinh tế:** Đối chiếu trực tiếp 2 tỉnh/thành hoặc 2 vùng kinh tế (kèm thế mạnh – hạn chế & thiên tai theo Địa lí 9, 12).
+- **Cẩm nang Địa lý (Civilopedia) & Đa bản đồ nền:** Tổng hợp 6 vùng kinh tế, cơ sở pháp lý Biển Đông (Đội Hoàng Sa, Đội Bắc Hải, UNCLOS 1982), phương pháp luận dữ liệu, 4 kiểu bản đồ nền (*Civilization*, *Vệ tinh thật*, *Địa hình*, *Đường phố*) và chia sẻ URL Hash State.
 
 ## Cấu trúc thư mục
 
@@ -29,6 +30,7 @@ vi-cil/
         ├── vn_hex_grid.json
         ├── provinces_summary.json
         ├── vn_provinces_borders.geojson
+        ├── vn_provinces_borders_34.geojson
         └── vn_infra_paths.json
 ```
 

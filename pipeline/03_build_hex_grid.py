@@ -16,6 +16,7 @@ import numpy as np
 from shapely.geometry import LineString, Point, Polygon, mapping, shape
 from shapely.ops import linemerge, unary_union
 from shapely.strtree import STRtree
+from shapely.validation import make_valid
 
 ROOT_DIR = Path(__file__).resolve().parent.parent
 CACHE_DIR = ROOT_DIR / "pipeline" / "cache"
@@ -24,6 +25,7 @@ OUT_DIR = ROOT_DIR / "web" / "public" / "data"
 HEX_GRID_OUT = OUT_DIR / "vn_hex_grid.json"
 PROVINCE_SUMMARY_OUT = OUT_DIR / "provinces_summary.json"
 BORDERS_OUT = OUT_DIR / "vn_provinces_borders.geojson"
+BORDERS_34_OUT = OUT_DIR / "vn_provinces_borders_34.geojson"
 INFRA_PATHS_OUT = OUT_DIR / "vn_infra_paths.json"
 ELEVATIONS_CACHE = CACHE_DIR / "hex_elevations.json"
 GSO_CACHE = CACHE_DIR / "gso_provinces.json"
@@ -94,6 +96,79 @@ CENTRALLY_GOVERNED = {
     "Hải Phòng": 1.25,
     "Đà Nẵng": 1.25,
     "Cần Thơ": 1.20,
+    "Thừa Thiên Huế": 1.20,
+}
+
+PROVINCE_63_TO_34: dict[str, tuple[str, str]] = {
+    # 1. Trung du và miền núi phía Bắc (9)
+    "Hà Giang": ("Tuyên Quang", "Trung du và miền núi phía Bắc"),
+    "Tuyên Quang": ("Tuyên Quang", "Trung du và miền núi phía Bắc"),
+    "Cao Bằng": ("Cao Bằng", "Trung du và miền núi phía Bắc"),
+    "Lai Châu": ("Lai Châu", "Trung du và miền núi phía Bắc"),
+    "Lào Cai": ("Lào Cai", "Trung du và miền núi phía Bắc"),
+    "Yên Bái": ("Lào Cai", "Trung du và miền núi phía Bắc"),
+    "Bắc Kạn": ("Thái Nguyên", "Trung du và miền núi phía Bắc"),
+    "Thái Nguyên": ("Thái Nguyên", "Trung du và miền núi phía Bắc"),
+    "Điện Biên": ("Điện Biên", "Trung du và miền núi phía Bắc"),
+    "Lạng Sơn": ("Lạng Sơn", "Trung du và miền núi phía Bắc"),
+    "Sơn La": ("Sơn La", "Trung du và miền núi phía Bắc"),
+    "Hòa Bình": ("Phú Thọ", "Trung du và miền núi phía Bắc"),
+    "Vĩnh Phúc": ("Phú Thọ", "Trung du và miền núi phía Bắc"),
+    "Phú Thọ": ("Phú Thọ", "Trung du và miền núi phía Bắc"),
+    # 2. Đồng bằng sông Hồng (6)
+    "Hà Nội": ("Hà Nội", "Đồng bằng sông Hồng"),
+    "Hải Dương": ("Hải Phòng", "Đồng bằng sông Hồng"),
+    "Hải Phòng": ("Hải Phòng", "Đồng bằng sông Hồng"),
+    "Bắc Giang": ("Bắc Ninh", "Đồng bằng sông Hồng"),
+    "Bắc Ninh": ("Bắc Ninh", "Đồng bằng sông Hồng"),
+    "Quảng Ninh": ("Quảng Ninh", "Đồng bằng sông Hồng"),
+    "Thái Bình": ("Hưng Yên", "Đồng bằng sông Hồng"),
+    "Hưng Yên": ("Hưng Yên", "Đồng bằng sông Hồng"),
+    "Hà Nam": ("Ninh Bình", "Đồng bằng sông Hồng"),
+    "Nam Định": ("Ninh Bình", "Đồng bằng sông Hồng"),
+    "Ninh Bình": ("Ninh Bình", "Đồng bằng sông Hồng"),
+    # 3. Bắc Trung Bộ (5)
+    "Thanh Hóa": ("Thanh Hóa", "Bắc Trung Bộ"),
+    "Nghệ An": ("Nghệ An", "Bắc Trung Bộ"),
+    "Hà Tĩnh": ("Hà Tĩnh", "Bắc Trung Bộ"),
+    "Quảng Bình": ("Quảng Trị", "Bắc Trung Bộ"),
+    "Quảng Trị": ("Quảng Trị", "Bắc Trung Bộ"),
+    "Thừa Thiên Huế": ("TP. Huế", "Bắc Trung Bộ"),
+    # 4. Duyên hải Nam Trung Bộ và Tây Nguyên (6)
+    "Quảng Nam": ("Đà Nẵng", "Duyên hải Nam Trung Bộ và Tây Nguyên"),
+    "Đà Nẵng": ("Đà Nẵng", "Duyên hải Nam Trung Bộ và Tây Nguyên"),
+    "Kon Tum": ("Quảng Ngãi", "Duyên hải Nam Trung Bộ và Tây Nguyên"),
+    "Quảng Ngãi": ("Quảng Ngãi", "Duyên hải Nam Trung Bộ và Tây Nguyên"),
+    "Bình Định": ("Gia Lai", "Duyên hải Nam Trung Bộ và Tây Nguyên"),
+    "Gia Lai": ("Gia Lai", "Duyên hải Nam Trung Bộ và Tây Nguyên"),
+    "Phú Yên": ("Đắk Lắk", "Duyên hải Nam Trung Bộ và Tây Nguyên"),
+    "Đắk Lắk": ("Đắk Lắk", "Duyên hải Nam Trung Bộ và Tây Nguyên"),
+    "Ninh Thuận": ("Khánh Hòa", "Duyên hải Nam Trung Bộ và Tây Nguyên"),
+    "Khánh Hòa": ("Khánh Hòa", "Duyên hải Nam Trung Bộ và Tây Nguyên"),
+    "Đắk Nông": ("Lâm Đồng", "Duyên hải Nam Trung Bộ và Tây Nguyên"),
+    "Bình Thuận": ("Lâm Đồng", "Duyên hải Nam Trung Bộ và Tây Nguyên"),
+    "Lâm Đồng": ("Lâm Đồng", "Duyên hải Nam Trung Bộ và Tây Nguyên"),
+    # 5. Đông Nam Bộ (3)
+    "Bình Phước": ("Đồng Nai", "Đông Nam Bộ"),
+    "Đồng Nai": ("Đồng Nai", "Đông Nam Bộ"),
+    "Long An": ("Tây Ninh", "Đông Nam Bộ"),
+    "Tây Ninh": ("Tây Ninh", "Đông Nam Bộ"),
+    "Bình Dương": ("TP. Hồ Chí Minh", "Đông Nam Bộ"),
+    "Bà Rịa - Vũng Tàu": ("TP. Hồ Chí Minh", "Đông Nam Bộ"),
+    "TP. Hồ Chí Minh": ("TP. Hồ Chí Minh", "Đông Nam Bộ"),
+    # 6. Đồng bằng sông Cửu Long (5)
+    "Tiền Giang": ("Đồng Tháp", "Đồng bằng sông Cửu Long"),
+    "Đồng Tháp": ("Đồng Tháp", "Đồng bằng sông Cửu Long"),
+    "Kiên Giang": ("An Giang", "Đồng bằng sông Cửu Long"),
+    "An Giang": ("An Giang", "Đồng bằng sông Cửu Long"),
+    "Bến Tre": ("Vĩnh Long", "Đồng bằng sông Cửu Long"),
+    "Trà Vinh": ("Vĩnh Long", "Đồng bằng sông Cửu Long"),
+    "Vĩnh Long": ("Vĩnh Long", "Đồng bằng sông Cửu Long"),
+    "Sóc Trăng": ("Cần Thơ", "Đồng bằng sông Cửu Long"),
+    "Hậu Giang": ("Cần Thơ", "Đồng bằng sông Cửu Long"),
+    "Cần Thơ": ("Cần Thơ", "Đồng bằng sông Cửu Long"),
+    "Bạc Liêu": ("Cà Mau", "Đồng bằng sông Cửu Long"),
+    "Cà Mau": ("Cà Mau", "Đồng bằng sông Cửu Long"),
 }
 
 RURAL_POP_BASE: dict[str, float] = {
@@ -188,6 +263,130 @@ def export_simplified_borders(boundaries: dict[str, Any]) -> None:
     print(f"Saved {BORDERS_OUT} ({len(out_features)} features, {borders_kb:.1f} KB)")
 
 
+def _extract_polygonal(geom: Any) -> Any:
+    """Ensure geometry is valid Polygon/MultiPolygon, stripping non-polygonal members."""
+    if not geom.is_valid:
+        geom = make_valid(geom)
+    if geom.geom_type == "GeometryCollection":
+        polys = [g for g in geom.geoms if g.geom_type in ("Polygon", "MultiPolygon") and not g.is_empty]
+        if not polys:
+            return None
+        geom = unary_union(polys)
+    if geom.geom_type not in ("Polygon", "MultiPolygon") or geom.is_empty:
+        return None
+    return geom
+
+
+def _dissolve_province_geoms(geoms: list[Any]) -> Any:
+    """Dissolve multiple 63-province geometries into one clean 34-province geometry without losing islands."""
+    if len(geoms) == 1:
+        return geoms[0]
+
+    large: list[Polygon] = []
+    small: list[Polygon] = []
+    for g in geoms:
+        parts = list(g.geoms) if g.geom_type == "MultiPolygon" else [g]
+        for p in parts:
+            if not isinstance(p, Polygon) or p.is_empty:
+                continue
+            if p.area >= 0.001:
+                large.append(p)
+            else:
+                small.append(p)
+
+    dissolved_parts: list[Any] = []
+    if large:
+        buffered = [p.buffer(0.0004) for p in large]
+        merged_large = _extract_polygonal(unary_union(buffered).buffer(-0.0004))
+        if merged_large is not None:
+            dissolved_parts.append(merged_large)
+        else:
+            dissolved_parts.extend(large)
+    if small:
+        dissolved_parts.extend(small)
+
+    if not dissolved_parts:
+        return _extract_polygonal(unary_union(geoms))
+    return _extract_polygonal(unary_union(dissolved_parts))
+
+
+def export_simplified_borders_34(boundaries: dict[str, Any]) -> None:
+    """Export dissolved & simplified 34-province borders GeoJSON (NQ 202/2025/QH15 + NQ 306/NQ-CP)."""
+    grouped: dict[str, dict[str, Any]] = {}
+    arch_features: list[dict[str, Any]] = []
+
+    for feat in boundaries.get("features", []):
+        props = feat.get("properties") or {}
+        is_arch = bool(props.get("is_archipelago"))
+        geom = _extract_polygonal(shape(feat["geometry"]))
+        if geom is None:
+            continue
+
+        if is_arch:
+            arch_name = props.get("archipelago")
+            prov_name = props.get("province")
+            mapped_region = "Duyên hải Nam Trung Bộ và Tây Nguyên"
+            simplified = _extract_polygonal(geom.simplify(0.005, preserve_topology=True))
+            if simplified is None:
+                continue
+            geom_dict = mapping(simplified)
+            geom_dict["coordinates"] = round_coords(geom_dict["coordinates"], 3)
+            arch_features.append(
+                {
+                    "type": "Feature",
+                    "properties": {
+                        "province": prov_name,
+                        "region": mapped_region,
+                        "is_archipelago": True,
+                        "archipelago": arch_name,
+                    },
+                    "geometry": geom_dict,
+                }
+            )
+            continue
+
+        old_prov = str(props.get("province") or "")
+        mapped = PROVINCE_63_TO_34.get(old_prov)
+        if mapped is None:
+            raise RuntimeError(f"Unmapped 63-province name in export_simplified_borders_34: {old_prov}")
+        prov34, region34 = mapped
+        entry = grouped.setdefault(prov34, {"region": region34, "geoms": []})
+        entry["geoms"].append(geom)
+
+    out_features: list[dict[str, Any]] = []
+    for prov34 in sorted(grouped):
+        entry = grouped[prov34]
+        dissolved = _dissolve_province_geoms(entry["geoms"])
+        if dissolved is None:
+            raise RuntimeError(f"Failed to dissolve geometry for 34-province unit: {prov34}")
+        simplified = _extract_polygonal(dissolved.simplify(0.012, preserve_topology=True))
+        if simplified is None:
+            simplified = dissolved
+        geom_dict = mapping(simplified)
+        geom_dict["coordinates"] = round_coords(geom_dict["coordinates"], 3)
+        out_features.append(
+            {
+                "type": "Feature",
+                "properties": {
+                    "province": prov34,
+                    "region": entry["region"],
+                    "is_archipelago": False,
+                    "archipelago": None,
+                },
+                "geometry": geom_dict,
+            }
+        )
+
+    out_features.extend(arch_features)
+    fc = {"type": "FeatureCollection", "features": out_features}
+    BORDERS_34_OUT.write_text(
+        json.dumps(fc, ensure_ascii=False, separators=(",", ":")),
+        encoding="utf-8",
+    )
+    borders_kb = BORDERS_34_OUT.stat().st_size / 1024.0
+    print(f"Saved {BORDERS_34_OUT} ({len(out_features)} features, {borders_kb:.1f} KB)")
+
+
 def _simplify_osm_lines(
     elements: list[dict[str, Any]], tol: float = 0.005, min_len: float = 0.015
 ) -> list[list[list[float]]]:
@@ -241,15 +440,14 @@ def load_cached_elevations() -> dict[str, int]:
         return {}
 
 
-def load_gso_density() -> dict[str, float]:
-    density: dict[str, float] = {}
+def load_gso_full() -> dict[str, dict[str, Any]]:
+    stats: dict[str, dict[str, Any]] = {}
     if GSO_CACHE.exists():
         try:
             payload = json.loads(GSO_CACHE.read_text(encoding="utf-8"))
             for prov, info in (payload.get("provinces") or {}).items():
-                val = info.get("density_km2")
-                if isinstance(val, (int, float)) and val > 0:
-                    density[str(prov)] = float(val)
+                if isinstance(info, dict):
+                    stats[str(prov)] = dict(info)
         except Exception:
             pass
     if GSO_CSV_OVERRIDE.exists():
@@ -257,11 +455,25 @@ def load_gso_density() -> dict[str, float]:
             with GSO_CSV_OVERRIDE.open("r", encoding="utf-8") as fh:
                 for row in csv.DictReader(fh):
                     prov = (row.get("province") or "").strip()
-                    raw_d = row.get("density_km2")
-                    if prov and raw_d:
-                        density[prov] = float(raw_d)
+                    if not prov:
+                        continue
+                    cur = stats.setdefault(prov, {})
+                    for key in ("density_km2", "area_km2"):
+                        if row.get(key):
+                            cur[key] = float(row[key])
+                    if row.get("population"):
+                        cur["population"] = int(float(row["population"]))
         except Exception:
             pass
+    return stats
+
+
+def load_gso_density() -> dict[str, float]:
+    density: dict[str, float] = {}
+    for prov, info in load_gso_full().items():
+        val = info.get("density_km2")
+        if isinstance(val, (int, float)) and val > 0:
+            density[prov] = float(val)
     return density
 
 
@@ -823,6 +1035,11 @@ def main() -> None:
             prov_mainland_pts[prov].append((meta["lat"], meta["lng"]))
 
     # Build provinces_summary.json
+    gso_full = load_gso_full()
+    total_pop = sum(float(v.get("population") or 0) for v in gso_full.values())
+    total_area = sum(float(v.get("area_km2") or 0) for v in gso_full.values())
+    total_grdp_usd = sum(float(v.get("grdp_billion_usd") or 0) for v in gso_full.values())
+
     summaries: list[dict[str, Any]] = []
     yield_keys = ("pop", "prod", "food", "energy", "trade")
 
@@ -848,18 +1065,48 @@ def main() -> None:
         )
         top_features = [name for name, _ in top_feat_items[:5]]
 
-        summaries.append(
-            {
-                "province": prov,
-                "region": recs[0]["region"],
-                "center": [avg_lat, avg_lng],
-                "hexCount": len(recs),
-                "avgYields": avg_yields,
-                "maxYields": max_yields,
-                "ranks": {k: 0 for k in yield_keys},
-                "topFeatures": top_features,
+        summary_item: dict[str, Any] = {
+            "province": prov,
+            "region": recs[0]["region"],
+            "center": [avg_lat, avg_lng],
+            "hexCount": len(recs),
+            "avgYields": avg_yields,
+            "maxYields": max_yields,
+            "ranks": {k: 0 for k in yield_keys},
+            "topFeatures": top_features,
+        }
+
+        gso_info = gso_full.get(prov)
+        if gso_info and gso_info.get("population") and gso_info.get("area_km2"):
+            pop_num = int(gso_info["population"])
+            area_num = round(float(gso_info["area_km2"]), 1)
+            dens_num = round(pop_num / area_num, 1) if area_num > 0 else float(gso_info.get("density_km2") or 0)
+            stats_obj: dict[str, Any] = {
+                "population": pop_num,
+                "popSharePct": round((pop_num / total_pop) * 100.0, 2) if total_pop > 0 else 0.0,
+                "areaKm2": area_num,
+                "areaSharePct": round((area_num / total_area) * 100.0, 2) if total_area > 0 else 0.0,
+                "densityKm2": dens_num,
+                "popRank": 0,
+                "areaRank": 0,
             }
-        )
+            if isinstance(gso_info.get("grdp_billion_usd"), (int, float)):
+                grdp_usd = round(float(gso_info["grdp_billion_usd"]), 2)
+                stats_obj["grdpBillionUsd"] = grdp_usd
+                stats_obj["grdpSharePct"] = (
+                    round((grdp_usd / total_grdp_usd) * 100.0, 2) if total_grdp_usd > 0 else 0.0
+                )
+            if isinstance(gso_info.get("grdp_per_capita_usd"), (int, float)):
+                stats_obj["grdpPerCapitaUsd"] = int(round(float(gso_info["grdp_per_capita_usd"])))
+            if isinstance(gso_info.get("grdp_per_capita_mvnd"), (int, float)):
+                stats_obj["grdpPerCapitaMvnd"] = round(float(gso_info["grdp_per_capita_mvnd"]), 1)
+            if isinstance(gso_info.get("hdi"), (int, float)):
+                stats_obj["hdi"] = round(float(gso_info["hdi"]), 3)
+            if isinstance(gso_info.get("urban_rate_pct"), (int, float)):
+                stats_obj["urbanRatePct"] = round(float(gso_info["urban_rate_pct"]), 1)
+            summary_item["stats"] = stats_obj
+
+        summaries.append(summary_item)
 
     # Compute dense national ranks (1..63) per yield using avgYields (tie-break by maxYields)
     for k in yield_keys:
@@ -870,6 +1117,32 @@ def main() -> None:
         for rank_idx, item in enumerate(ordered, start=1):
             item["ranks"][k] = rank_idx
 
+    # Compute real-stat ranks across all provinces with GSO stats
+    with_stats = [s for s in summaries if isinstance(s.get("stats"), dict)]
+    if with_stats:
+        for rank_idx, item in enumerate(
+            sorted(with_stats, key=lambda s: (-s["stats"]["population"], s["province"])),
+            start=1,
+        ):
+            item["stats"]["popRank"] = rank_idx
+        for rank_idx, item in enumerate(
+            sorted(with_stats, key=lambda s: (-s["stats"]["areaKm2"], s["province"])),
+            start=1,
+        ):
+            item["stats"]["areaRank"] = rank_idx
+        if all("grdpPerCapitaUsd" in s["stats"] for s in with_stats):
+            for rank_idx, item in enumerate(
+                sorted(with_stats, key=lambda s: (-s["stats"]["grdpPerCapitaUsd"], s["province"])),
+                start=1,
+            ):
+                item["stats"]["grdpPerCapitaRank"] = rank_idx
+        if all("hdi" in s["stats"] for s in with_stats):
+            for rank_idx, item in enumerate(
+                sorted(with_stats, key=lambda s: (-s["stats"]["hdi"], s["province"])),
+                start=1,
+            ):
+                item["stats"]["hdiRank"] = rank_idx
+
     HEX_GRID_OUT.write_text(
         json.dumps(hex_records, ensure_ascii=False, separators=(",", ":")),
         encoding="utf-8",
@@ -879,6 +1152,7 @@ def main() -> None:
         encoding="utf-8",
     )
     export_simplified_borders(boundaries)
+    export_simplified_borders_34(boundaries)
     export_infra_paths(osm)
 
     hex_mb = HEX_GRID_OUT.stat().st_size / (1024 * 1024)

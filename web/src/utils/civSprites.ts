@@ -1,3 +1,5 @@
+import type { HistoricalCategory } from '../types/hex';
+
 export type CivSpriteId =
   | 'mountain'
   | 'hills'
@@ -11,7 +13,11 @@ export type CivSpriteId =
   | 'res_industry'
   | 'res_border'
   | 'wonder_landmark'
-  | 'wonder_lighthouse';
+  | 'wonder_lighthouse'
+  | 'hist_capital'
+  | 'hist_battle'
+  | 'hist_heritage'
+  | 'hist_maritime';
 
 export interface CivSpriteSpec {
   url: string;
@@ -221,7 +227,65 @@ export const CIV_SPRITES: Record<CivSpriteId, CivSpriteSpec> = {
       <polygon points="36,12 48,8 48,17" fill="#fef08a" opacity="0.55"/>
     `, 56, 56),
   },
+  hist_capital: {
+    width: 44,
+    height: 44,
+    anchorY: 22,
+    url: svgUri(`
+      <circle cx="22" cy="22" r="19" fill="#1b160c" stroke="#f6e3a1" stroke-width="2.4"/>
+      <circle cx="22" cy="22" r="15.5" fill="#3a290f" stroke="#d4af37" stroke-width="1"/>
+      <path d="M12 28 L13.5 16 L18 21 L22 13 L26 21 L30.5 16 L32 28 Z" fill="#f6e3a1" stroke="#854d0e" stroke-width="1" stroke-linejoin="round"/>
+      <rect x="12" y="28" width="20" height="3.2" rx="1" fill="#d4af37"/>
+    `, 44, 44),
+  },
+  hist_battle: {
+    width: 44,
+    height: 44,
+    anchorY: 22,
+    url: svgUri(`
+      <circle cx="22" cy="22" r="19" fill="#2a1114" stroke="#f87171" stroke-width="2.4"/>
+      <path d="M22 10 L31 14 V22 C31 27.8 27 32 22 34 C17 32 13 27.8 13 22 V14 Z" fill="#b91c1c" stroke="#fde047" stroke-width="1.3"/>
+      <polygon points="22,15 23.6,19.4 28.2,19.6 24.5,22.4 25.8,26.8 22,24.2 18.2,26.8 19.5,22.4 15.8,19.6 20.4,19.4" fill="#fef08a"/>
+    `, 44, 44),
+  },
+  hist_heritage: {
+    width: 44,
+    height: 44,
+    anchorY: 22,
+    url: svgUri(`
+      <circle cx="22" cy="22" r="19" fill="#1d1810" stroke="#fbbf24" stroke-width="2.4"/>
+      <path d="M10 21 Q22 12 34 21 L31 23 H13 Z" fill="#f59e0b" stroke="#fef3c7" stroke-width="1"/>
+      <rect x="14.5" y="23" width="2.4" height="8" fill="#fde68a"/>
+      <rect x="20.8" y="23" width="2.4" height="8" fill="#fde68a"/>
+      <rect x="27.1" y="23" width="2.4" height="8" fill="#fde68a"/>
+      <rect x="12" y="31" width="20" height="2.6" rx="1" fill="#d97706"/>
+    `, 44, 44),
+  },
+  hist_maritime: {
+    width: 44,
+    height: 44,
+    anchorY: 22,
+    url: svgUri(`
+      <circle cx="22" cy="22" r="19" fill="#0d2238" stroke="#38bdf8" stroke-width="2.4"/>
+      <circle cx="22" cy="22" r="15.5" fill="#103152" stroke="#f6e3a1" stroke-width="1"/>
+      <polygon points="22,10 25.2,20.5 34,22 25.2,23.5 22,34 18.8,23.5 10,22 18.8,20.5" fill="#f6e3a1"/>
+      <circle cx="22" cy="22" r="3" fill="#0ea5e9" stroke="#ffffff" stroke-width="1"/>
+    `, 44, 44),
+  },
 };
+
+export function getHistoricalSprite(category: HistoricalCategory): CivSpriteId {
+  switch (category) {
+    case 'capital':
+      return 'hist_capital';
+    case 'battle':
+      return 'hist_battle';
+    case 'maritime':
+      return 'hist_maritime';
+    default:
+      return 'hist_heritage';
+  }
+}
 
 export function classifyFeatureSprite(featureName: string): CivSpriteId | null {
   const lower = featureName.toLowerCase();

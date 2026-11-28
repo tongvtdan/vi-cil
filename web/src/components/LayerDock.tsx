@@ -7,6 +7,8 @@ import {
   Factory,
   Gem,
   Map as MapIcon,
+  Mountain,
+  ScrollText,
   Ship,
   Users,
   Wheat,
@@ -24,12 +26,15 @@ interface LayerDockProps {
   onToggleBanners: () => void;
   showInfra: boolean;
   onToggleInfra: () => void;
+  showHistory: boolean;
+  onToggleHistory: () => void;
   inspectorOpen: boolean;
   onJumpView: (lng: number, lat: number, zoom: number) => void;
 }
 
 const LAYER_ICONS: Record<YieldLayerKey, ComponentType<{ className?: string }>> = {
   overview: Compass,
+  elevation: Mountain,
   pop: Users,
   prod: Factory,
   food: Wheat,
@@ -37,10 +42,19 @@ const LAYER_ICONS: Record<YieldLayerKey, ComponentType<{ className?: string }>> 
   trade: Ship,
 };
 
-const LAYER_ORDER: YieldLayerKey[] = ['overview', 'pop', 'prod', 'food', 'energy', 'trade'];
+const LAYER_ORDER: YieldLayerKey[] = [
+  'overview',
+  'elevation',
+  'pop',
+  'prod',
+  'food',
+  'energy',
+  'trade',
+];
 
 const DOCK_LABELS: Record<YieldLayerKey, string> = {
-  overview: 'Địa hình',
+  overview: 'Tổng quan',
+  elevation: 'Độ cao',
   pop: 'Dân số',
   prod: 'Công nghiệp',
   food: 'Nông nghiệp',
@@ -57,6 +71,8 @@ export function LayerDock({
   onToggleBanners,
   showInfra,
   onToggleInfra,
+  showHistory,
+  onToggleHistory,
   inspectorOpen,
   onJumpView,
 }: LayerDockProps) {
@@ -87,7 +103,8 @@ export function LayerDock({
     };
   }, [mapMenuOpen]);
 
-  const activeMapCount = (showBanners ? 1 : 0) + (is3D ? 1 : 0) + (showInfra ? 1 : 0);
+  const activeMapCount =
+    (showBanners ? 1 : 0) + (is3D ? 1 : 0) + (showInfra ? 1 : 0) + (showHistory ? 1 : 0);
 
   return (
     <nav
@@ -146,6 +163,28 @@ export function LayerDock({
                 <span
                   className={`block h-3 w-3 rounded-full bg-[#0b1116] transition-transform ${
                     is3D ? 'translate-x-3' : 'translate-x-0'
+                  }`}
+                />
+              </span>
+            </button>
+
+            <button
+              type="button"
+              onClick={onToggleHistory}
+              className="flex w-full items-center justify-between rounded px-2 py-1.5 hover:bg-[#1a242d] cursor-pointer"
+            >
+              <span className="inline-flex items-center gap-2 text-slate-200">
+                <ScrollText className="h-3.5 w-3.5 text-[#d4af37]" />
+                Di tích Lịch sử
+              </span>
+              <span
+                className={`h-4 w-7 rounded-full p-0.5 transition-colors ${
+                  showHistory ? 'bg-[#c9a44c]' : 'bg-slate-700'
+                }`}
+              >
+                <span
+                  className={`block h-3 w-3 rounded-full bg-[#0b1116] transition-transform ${
+                    showHistory ? 'translate-x-3' : 'translate-x-0'
                   }`}
                 />
               </span>
@@ -210,6 +249,22 @@ export function LayerDock({
           <span className={inspectorOpen ? 'hidden 2xl:inline' : 'hidden xl:inline'}>Hạ tầng</span>
         </button>
 
+        {/* Historical Sites toggle */}
+        <button
+          type="button"
+          onClick={onToggleHistory}
+          aria-pressed={showHistory}
+          title="Bật/tắt lớp Di tích Lịch sử & Chủ quyền Biển đảo"
+          className={`inline-flex items-center gap-1.5 rounded border px-2 py-1 text-[11px] font-medium whitespace-nowrap transition-colors cursor-pointer ${
+            showHistory
+              ? 'border-[#e2c26d] bg-gradient-to-b from-[#6f5525] to-[#463414] text-[#fff6dc]'
+              : 'border-transparent text-slate-300 hover:bg-[#1a242d] hover:text-white'
+          }`}
+        >
+          <ScrollText className="h-3.5 w-3.5 text-[#d4af37]" />
+          <span className={inspectorOpen ? 'hidden 2xl:inline' : 'hidden xl:inline'}>Lịch sử</span>
+        </button>
+
         {/* Map Layers Popover Trigger */}
         <div ref={triggerRef} className="relative shrink-0">
           <button
@@ -233,7 +288,7 @@ export function LayerDock({
 
         <div className="mx-0.5 h-5 w-px bg-[#8e7645]/45 shrink-0" />
 
-        {/* 6 Lens Buttons with Gold-Bronze Active Fill */}
+        {/* 7 Lens Buttons with Gold-Bronze Active Fill */}
         {LAYER_ORDER.map((key) => {
           const meta = LAYER_META[key];
           const Icon = LAYER_ICONS[key];

@@ -17,14 +17,18 @@ import {
   Zap,
 } from 'lucide-react';
 import type {
+  AdminMode,
   AppMode,
   BasemapStyle,
   HexTile,
   HexYields,
+  HistoricalSite,
   ProvinceSummary,
   YieldKey,
   YieldLayerKey,
 } from '../types/hex';
+import { HISTORICAL_SITES } from '../data/historySites';
+import { mapProvinceTo2025 } from '../data/admin2025';
 import { LAYER_META, YIELD_KEYS, stripVi } from '../utils/mapMeta';
 import { BasemapSwitcher } from './BasemapSwitcher';
 
@@ -46,6 +50,8 @@ interface TopEmpireBarProps {
   onChangeHexOpacity: (opacity: number) => void;
   appMode: AppMode;
   onToggleAppMode: () => void;
+  adminMode: AdminMode;
+  onToggleAdminMode: () => void;
   leaderboardOpen: boolean;
   onToggleLeaderboard: () => void;
   questPanelOpen: boolean;
@@ -58,6 +64,7 @@ interface TopEmpireBarProps {
   featureIndex: FeatureSearchItem[];
   onJumpProvince: (province: string) => void;
   onJumpTile: (tile: HexTile) => void;
+  onJumpSite: (site: HistoricalSite) => void;
   onJumpView: (lng: number, lat: number, zoom: number) => void;
 }
 
@@ -80,6 +87,8 @@ export function TopEmpireBar({
   onChangeHexOpacity,
   appMode,
   onToggleAppMode,
+  adminMode,
+  onToggleAdminMode,
   leaderboardOpen,
   onToggleLeaderboard,
   questPanelOpen,
@@ -92,6 +101,7 @@ export function TopEmpireBar({
   featureIndex,
   onJumpProvince,
   onJumpTile,
+  onJumpSite,
   onJumpView,
 }: TopEmpireBarProps) {
   const [query, setQuery] = useState('');
@@ -143,12 +153,29 @@ export function TopEmpireBar({
 
   const results = useMemo(() => {
     const q = stripVi(query.trim());
-    if (!q) return { provs: [] as ProvinceSummary[], feats: [] as FeatureSearchItem[] };
+    if (!q) {
+      return {
+        provs: [] as ProvinceSummary[],
+        sites: [] as HistoricalSite[],
+        feats: [] as FeatureSearchItem[],
+      };
+    }
     const provs = provinces
-      .filter((p) => stripVi(p.province).includes(q) || stripVi(p.region).includes(q))
+      .filter(
+        (p) =>
+          stripVi(p.province).includes(q) ||
+          stripVi(p.region).includes(q) ||
+          Boolean(p.mergedFrom?.some((m) => stripVi(m).includes(q))),
+      )
       .slice(0, 5);
+    const sites = HISTORICAL_SITES.filter(
+      (s) =>
+        stripVi(s.name).includes(q) ||
+        stripVi(s.province).includes(q) ||
+        stripVi(mapProvinceTo2025(s.province).province).includes(q),
+    ).slice(0, 4);
     const feats = featureIndex.filter((f) => f.norm.includes(q)).slice(0, 5);
-    return { provs, feats };
+    return { provs, sites, feats };
   }, [query, provinces, featureIndex]);
 
   const showDropdown = focused && query.trim().length > 0;
@@ -204,10 +231,10 @@ export function TopEmpireBar({
         </div>
 
         {/* Right: Pill Search + Compact Antique-Gold Civ VI Controls */}
-        <div className="flex items-center gap-1.5 flex-1 sm:flex-initial justify-end min-w-0">
+        <div className="flex items-center gap-1 sm:gap-1.5 flex-1 sm:flex-initial justify-end min-w-0">
           {/* Pill Search */}
-          <div className="relative flex-1 sm:flex-initial min-w-0 max-w-[140px] sm:max-w-none sm:w-48 lg:w-52 xl:w-56">
-            <Search className="pointer-events-none absolute left-2.5 top-1/2 h-3 w-3 -translate-y-1/2 text-slate-400" />
+          <div className="relative flex-1 sm:flex-initial min-w-0 max-w-[128px] sm:max-w-none sm:w-48 lg:w-52 xl:w-56">
+            <Search className="pointer-events-none absolute left-2 sm:left-2.5 top-1/2 h-3 w-3 -translate-y-1/2 text-slate-400" />
             <input
               ref={searchInputRef}
               type="text"
@@ -215,8 +242,8 @@ export function TopEmpireBar({
               onChange={(e) => setQuery(e.target.value)}
               onFocus={() => setFocused(true)}
               onBlur={() => setTimeout(() => setFocused(false), 160)}
-              placeholder="Tìm tỉnh, cảng..."
-              className="h-7 w-full rounded-full border border-[#6e5b37] bg-[#0a1017] pl-7 pr-8 text-[11px] text-slate-100 placeholder:text-slate-400 focus:border-[#d4af37] focus:outline-none"
+              placeholder="Tìm tỉnh, di tích..."
+              className="h-7 w-full min-w-0 rounded-full border border-[#6e5b37] bg-[#0a1017] pl-6 sm:pl-7 pr-6 sm:pr-8 text-[11px] text-slate-100 placeholder:text-slate-400 focus:border-[#d4af37] focus:outline-none"
             />
             {query ? (
               <button
@@ -234,8 +261,10 @@ export function TopEmpireBar({
             )}
 
             {showDropdown && (
-              <div className="civ-scroll absolute right-0 mt-1.5 max-h-72 w-72 overflow-y-auto rounded-lg border border-[#8e7645] bg-[#121a24] p-1.5 shadow-2xl z-40">
-                {results.provs.length === 0 && results.feats.length === 0 ? (
+              <div className="civ-scroll fixed sm:absolute right-2 sm:right-0 top-[44px] sm:top-auto sm:mt-1.5 max-h-72 w-[calc(100vw-1rem)] sm:w-72 overflow-y-auto rounded-lg border border-[#8e7645] bg-[#121a24] p-1.5 shadow-2xl z-40">
+                {results.provs.length === 0 &&
+                results.sites.length === 0 &&
+                results.feats.length === 0 ? (
                   <p className="px-2 py-2 text-xs text-slate-400">Không tìm thấy địa danh phù hợp.</p>
                 ) : (
                   <>
@@ -249,10 +278,33 @@ export function TopEmpireBar({
                           setQuery('');
                           setFocused(false);
                         }}
-                        className="flex w-full items-center justify-between rounded px-2 py-1.5 text-left text-xs hover:bg-[#1a242d] cursor-pointer"
+                        className="flex w-full items-center justify-between gap-2 rounded px-2 py-1.5 text-left text-xs hover:bg-[#1a242d] cursor-pointer"
                       >
-                        <span className="font-medium text-[#f3dca0]">{p.province}</span>
-                        <span className="text-[10px] text-slate-400">Tỉnh/Thành</span>
+                        <div className="min-w-0">
+                          <div className="font-medium text-[#f3dca0] truncate">{p.province}</div>
+                          {p.mergedFrom && p.mergedFrom.length > 1 && (
+                            <div className="text-[10px] text-slate-400 truncate">
+                              Gồm: {p.mergedFrom.join(', ')}
+                            </div>
+                          )}
+                        </div>
+                        <span className="shrink-0 text-[10px] text-slate-400">Tỉnh/Thành</span>
+                      </button>
+                    ))}
+                    {results.sites.map((s) => (
+                      <button
+                        key={s.id}
+                        type="button"
+                        onMouseDown={(e) => {
+                          e.preventDefault();
+                          onJumpSite(s);
+                          setQuery('');
+                          setFocused(false);
+                        }}
+                        className="flex w-full items-center justify-between gap-2 rounded px-2 py-1.5 text-left text-xs hover:bg-[#1a242d] cursor-pointer"
+                      >
+                        <span className="truncate font-medium text-amber-200">{s.name}</span>
+                        <span className="shrink-0 text-[10px] text-emerald-300">Di tích</span>
                       </button>
                     ))}
                     {results.feats.map((f, idx) => (
@@ -291,6 +343,27 @@ export function TopEmpireBar({
           >
             <Trophy className="h-3.5 w-3.5 text-[#d4af37] shrink-0" />
             <span className="hidden md:inline">Top 10</span>
+          </button>
+
+          {/* Admin Mode Switcher: 34 tỉnh (2025) vs 63 tỉnh (trước 2025) */}
+          <button
+            type="button"
+            onClick={onToggleAdminMode}
+            title={
+              adminMode === '34'
+                ? 'Đang dùng bản đồ 34 tỉnh/thành (NQ 202/2025 & TT 17/2025) — Bấm để đối chiếu 63 tỉnh'
+                : 'Đang dùng bản đồ 63 tỉnh/thành (trước 2025) — Bấm để chuyển sang 34 tỉnh mới'
+            }
+            className={`inline-flex h-7 items-center gap-1 rounded border px-1.5 sm:px-2 text-[11px] font-semibold whitespace-nowrap transition-colors cursor-pointer shrink-0 ${
+              adminMode === '34'
+                ? 'border-[#d4af37]/80 bg-[#2a2212] text-[#f6e3a1]'
+                : 'border-[#7a6439] bg-[#17212d] text-slate-200 hover:border-[#d4af37]'
+            }`}
+          >
+            <span className="tabular-nums">
+              {adminMode === '34' ? '34' : '63'}
+              <span className="hidden sm:inline"> tỉnh</span>
+            </span>
           </button>
 
           {/* Explorer vs Analyst Mode */}

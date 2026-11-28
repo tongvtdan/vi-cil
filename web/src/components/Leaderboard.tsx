@@ -1,7 +1,7 @@
 import { useMemo } from 'react';
 import { ChevronUp, RotateCcw, Trophy } from 'lucide-react';
 import type { ProvinceSummary, YieldLayerKey } from '../types/hex';
-import { LAYER_META, getProvinceLayerScore } from '../utils/mapMeta';
+import { LAYER_META, formatPopulationVi, getProvinceLayerScore } from '../utils/mapMeta';
 
 interface LeaderboardProps {
   provinces: ProvinceSummary[];
@@ -36,10 +36,19 @@ export function Leaderboard({
       if (activeLayer === 'overview') {
         return getProvinceLayerScore(b, 'overview') - getProvinceLayerScore(a, 'overview');
       }
+      if (activeLayer === 'elevation') {
+        return (b.avgElev ?? 0) - (a.avgElev ?? 0);
+      }
+      if (activeLayer === 'pop' && a.stats?.population && b.stats?.population) {
+        return b.stats.population - a.stats.population;
+      }
       return a.ranks[activeLayer] - b.ranks[activeLayer];
     });
     return sorted.slice(0, 10);
   }, [provinces, activeLayer]);
+
+  const maxPopInTop =
+    activeLayer === 'pop' ? (topTen[0]?.stats?.population ?? 0) : 0;
 
   if (!open) {
     return null;
@@ -90,6 +99,11 @@ export function Leaderboard({
       <div className="civ-scroll max-h-[42vh] md:max-h-[calc(100vh-19.5rem)] overflow-y-auto p-1.5 space-y-1">
         {topTen.map((prov, idx) => {
           const score = getProvinceLayerScore(prov, activeLayer);
+          const isPopReal = activeLayer === 'pop' && Boolean(prov.stats?.population);
+          const barWidthPct =
+            isPopReal && maxPopInTop > 0 && prov.stats
+              ? (prov.stats.population / maxPopInTop) * 100
+              : Math.min(100, Math.max(0, score));
           const isSelected = selectedProvince === prov.province;
           return (
             <button
@@ -123,10 +137,21 @@ export function Leaderboard({
                   </div>
                 </div>
                 <span
-                  className="text-xs font-bold tabular-nums shrink-0"
+                  className="text-xs font-bold tabular-nums shrink-0 text-right"
                   style={{ color: layerMeta.accent }}
                 >
-                  {score.toFixed(1)}
+                  {activeLayer === 'elevation' ? (
+                    `${Math.round(prov.avgElev ?? 0)} m`
+                  ) : isPopReal && prov.stats ? (
+                    <>
+                      {formatPopulationVi(prov.stats.population, true)}
+                      <span className="block text-[9px] font-normal text-slate-400">
+                        {prov.stats.popSharePct}% VN
+                      </span>
+                    </>
+                  ) : (
+                    score.toFixed(1)
+                  )}
                 </span>
               </div>
 
@@ -134,7 +159,7 @@ export function Leaderboard({
                 <div
                   className="h-full rounded-full transition-all duration-300"
                   style={{
-                    width: `${Math.min(100, Math.max(0, score))}%`,
+                    width: `${barWidthPct}%`,
                     backgroundColor: layerMeta.accent,
                   }}
                 />

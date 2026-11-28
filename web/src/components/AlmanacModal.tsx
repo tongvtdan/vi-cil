@@ -1,6 +1,19 @@
 import { useEffect, useMemo, useState } from 'react';
-import { Anchor, BookOpen, Compass, Database, Globe2, X } from 'lucide-react';
-import type { ProvinceSummary, YieldKey } from '../types/hex';
+import {
+  Anchor,
+  BookOpen,
+  Compass,
+  Database,
+  Globe2,
+  Landmark,
+  Play,
+  ScrollText,
+  X,
+} from 'lucide-react';
+import type { AdminMode, HistoricalSite, ProvinceSummary, YieldKey } from '../types/hex';
+import { ERA_META, ERA_ORDER, HISTORICAL_SITES } from '../data/historySites';
+import { REGION_PROFILES } from '../data/regionProfiles';
+import { STORY_TOURS } from '../data/storyTours';
 import { LAYER_META, YIELD_KEYS } from '../utils/mapMeta';
 
 interface AlmanacModalProps {
@@ -9,9 +22,13 @@ interface AlmanacModalProps {
   provinces: ProvinceSummary[];
   totalTiles: number;
   totalFeatures: number;
+  adminMode: AdminMode;
+  onToggleAdminMode: () => void;
+  onStartTour: (tourId: string) => void;
+  onSelectSite: (site: HistoricalSite) => void;
 }
 
-type AlmanacTab = 'regions' | 'yields' | 'methodology';
+type AlmanacTab = 'regions' | 'history' | 'yields' | 'methodology';
 
 const REGION_NOTES: Record<string, string> = {
   'Trung du và miền núi phía Bắc':
@@ -34,6 +51,10 @@ export function AlmanacModal({
   provinces,
   totalTiles,
   totalFeatures,
+  adminMode,
+  onToggleAdminMode,
+  onStartTour,
+  onSelectSite,
 }: AlmanacModalProps) {
   const [tab, setTab] = useState<AlmanacTab>('regions');
 
@@ -116,6 +137,7 @@ export function AlmanacModal({
         <div className="flex items-center gap-1.5 border-b border-slate-800 bg-[#0b1116]/60 px-4 py-2 overflow-x-auto">
           {[
             { id: 'regions' as AlmanacTab, label: '6 Vùng Kinh tế', icon: Globe2 },
+            { id: 'history' as AlmanacTab, label: 'Lịch sử & Biển Đông', icon: ScrollText },
             { id: 'yields' as AlmanacTab, label: '5 Trụ cột Đế chế', icon: Compass },
             { id: 'methodology' as AlmanacTab, label: 'Dữ liệu & Công thức', icon: Database },
           ].map((t) => {
@@ -143,27 +165,64 @@ export function AlmanacModal({
         <div className="civ-scroll overflow-y-auto p-4 space-y-3">
           {tab === 'regions' && (
             <>
+              <div className="flex flex-wrap items-center justify-between gap-2 rounded-lg border border-[#d4af37]/35 bg-[#1a242d]/80 px-3 py-2 text-xs">
+                <span className="text-slate-200">
+                  {adminMode === '34' ? (
+                    <>
+                      Đang hiển thị theo <strong>34 tỉnh/thành &amp; 6 vùng mới</strong> (NQ
+                      202/2025 &amp; TT 17/2025/TT-BGDĐT)
+                    </>
+                  ) : (
+                    <>
+                      Đang hiển thị theo <strong>63 tỉnh/thành</strong> (mốc hành chính trước 2025)
+                    </>
+                  )}
+                </span>
+                <button
+                  type="button"
+                  onClick={onToggleAdminMode}
+                  className="rounded border border-[#d4af37]/60 bg-[#0b1116] px-2.5 py-1 text-[11px] font-semibold text-[#f3dca0] hover:border-[#d4af37] cursor-pointer shrink-0"
+                >
+                  Đổi sang {adminMode === '34' ? '63 tỉnh' : '34 tỉnh'}
+                </button>
+              </div>
+
               <div className="grid grid-cols-1 sm:grid-cols-2 gap-2.5">
-                {regionStats.map((r) => (
-                  <div
-                    key={r.region}
-                    className="rounded-lg border border-slate-700/80 bg-[#1a242d]/80 p-3 space-y-1.5"
-                  >
-                    <div className="flex items-start justify-between gap-2">
-                      <h3 className="text-xs font-bold text-[#f6e3a1]">{r.region}</h3>
-                      <span className="rounded bg-[#0b1116] px-1.5 py-0.5 text-[10px] text-slate-300 shrink-0">
-                        {r.provinceCount} tỉnh/thành
-                      </span>
+                {regionStats.map((r) => {
+                  const profile = REGION_PROFILES[r.region];
+                  return (
+                    <div
+                      key={r.region}
+                      className="rounded-lg border border-slate-700/80 bg-[#1a242d]/80 p-3 space-y-1.5"
+                    >
+                      <div className="flex items-start justify-between gap-2">
+                        <h3 className="text-xs font-bold text-[#f6e3a1]">{r.region}</h3>
+                        <span className="rounded bg-[#0b1116] px-1.5 py-0.5 text-[10px] text-slate-300 shrink-0">
+                          {r.provinceCount} tỉnh/thành
+                        </span>
+                      </div>
+                      <p className="text-[11px] leading-relaxed text-slate-300">
+                        {profile?.summary ?? r.note}
+                      </p>
+                      {profile && (
+                        <div className="space-y-0.5 text-[10px] text-slate-300 pt-0.5">
+                          <p className="text-emerald-300">
+                            <strong>Thế mạnh:</strong> {profile.strengths[0]}
+                          </p>
+                          <p className="text-amber-300">
+                            <strong>Thách thức:</strong> {profile.challenges[0]}
+                          </p>
+                        </div>
+                      )}
+                      <div className="flex items-center justify-between pt-1 text-[10px] text-slate-400">
+                        <span>{r.hexCount.toLocaleString('vi-VN')} ô H3</span>
+                        <span style={{ color: LAYER_META[r.topYield].accent }}>
+                          Nổi trội: {LAYER_META[r.topYield].shortLabel}
+                        </span>
+                      </div>
                     </div>
-                    <p className="text-[11px] leading-relaxed text-slate-300">{r.note}</p>
-                    <div className="flex items-center justify-between pt-1 text-[10px] text-slate-400">
-                      <span>{r.hexCount.toLocaleString('vi-VN')} ô H3</span>
-                      <span style={{ color: LAYER_META[r.topYield].accent }}>
-                        Nổi trội: {LAYER_META[r.topYield].shortLabel}
-                      </span>
-                    </div>
-                  </div>
-                ))}
+                  );
+                })}
               </div>
 
               <div className="rounded-lg border border-[#d4af37]/50 bg-[#d4af37]/10 p-3 text-xs text-[#f3dca0] space-y-1">
@@ -179,6 +238,116 @@ export function AlmanacModal({
                 </p>
               </div>
             </>
+          )}
+
+          {tab === 'history' && (
+            <div className="space-y-3">
+              {/* 3 Eras overview */}
+              <div className="grid grid-cols-1 sm:grid-cols-3 gap-2">
+                {ERA_ORDER.filter((k) => k !== 'all').map((eraKey) => {
+                  const meta = ERA_META[eraKey];
+                  const count = HISTORICAL_SITES.filter((s) => s.era === eraKey).length;
+                  return (
+                    <div
+                      key={eraKey}
+                      className="rounded-lg border border-slate-700/80 bg-[#1a242d]/80 p-3 space-y-1"
+                    >
+                      <div className="flex items-center justify-between gap-1">
+                        <span className="text-xs font-bold" style={{ color: meta.accent }}>
+                          {meta.shortLabel}
+                        </span>
+                        <span className="rounded bg-[#0b1116] px-1.5 py-0.5 text-[10px] text-slate-300">
+                          {count} di tích
+                        </span>
+                      </div>
+                      <p className="text-[10px] font-medium text-[#f3dca0]">{meta.period}</p>
+                      <p className="text-[11px] leading-relaxed text-slate-300">
+                        {meta.description}
+                      </p>
+                    </div>
+                  );
+                })}
+              </div>
+
+              {/* East Sea Legal & Historical Basis (History 11 & THCS) */}
+              <div className="rounded-lg border border-[#d4af37]/55 bg-[#d4af37]/10 p-3 space-y-1.5">
+                <div className="flex items-center gap-1.5 text-xs font-bold text-[#f6e3a1]">
+                  <Anchor className="h-3.5 w-3.5 text-[#d4af37]" />
+                  <span>Cơ sở lịch sử – pháp lý chủ quyền Việt Nam ở Biển Đông (GDPT 2018)</span>
+                </div>
+                <ul className="space-y-1 text-[11px] leading-relaxed text-slate-200 list-disc pl-4">
+                  <li>
+                    <strong>Thế kỷ XVII – XIX:</strong> Chúa Nguyễn lập <em>Đội Hoàng Sa</em> và{' '}
+                    <em>Đội Bắc Hải</em> thực thi chủ quyền liên tục, hòa bình; triều Nguyễn (vua
+                    Minh Mạng) đo đạc hải trình, dựng bia chủ quyền và ghi chép trong{' '}
+                    <em>Châu bản, Đại Nam thực lục</em>.
+                  </li>
+                  <li>
+                    <strong>Hiện đại &amp; Luật pháp quốc tế:</strong> Việt Nam kiên quyết, kiên trì
+                    bảo vệ chủ quyền đối với <strong>Quần đảo Hoàng Sa (Đà Nẵng)</strong> và{' '}
+                    <strong>Quần đảo Trường Sa (Khánh Hòa)</strong> bằng biện pháp hòa bình trên
+                    cơ sở Công ước Liên hợp quốc về Luật Biển (<strong>UNCLOS 1982</strong>).
+                  </li>
+                </ul>
+              </div>
+
+              {/* 3 Guided Integrated Story Tours */}
+              <div className="space-y-1.5">
+                <h3 className="text-xs font-bold uppercase tracking-wider text-[#f3dca0]">
+                  3 Hành trình Chủ đề chung Lịch sử – Địa lí
+                </h3>
+                <div className="space-y-2">
+                  {STORY_TOURS.map((tour) => (
+                    <div
+                      key={tour.id}
+                      className="rounded-lg border border-slate-700/80 bg-[#1a242d]/80 p-3 flex flex-col sm:flex-row sm:items-center justify-between gap-2"
+                    >
+                      <div className="space-y-0.5">
+                        <span className="text-[10px] font-semibold text-emerald-300">
+                          {tour.gradeLabel}
+                        </span>
+                        <h4 className="text-xs font-bold text-white">{tour.title}</h4>
+                        <p className="text-[11px] text-slate-300">{tour.description}</p>
+                      </div>
+                      <button
+                        type="button"
+                        onClick={() => {
+                          onStartTour(tour.id);
+                          onClose();
+                        }}
+                        className="inline-flex items-center gap-1.5 rounded border border-[#e2c26d] bg-gradient-to-b from-[#c49f4c] to-[#8c6c28] px-3 py-1.5 text-[11px] font-bold text-[#111822] hover:brightness-110 shrink-0 cursor-pointer"
+                      >
+                        <Play className="h-3 w-3 text-[#111822]" />
+                        <span>Khởi chạy</span>
+                      </button>
+                    </div>
+                  ))}
+                </div>
+              </div>
+
+              {/* Quick Jump Historical Sites */}
+              <div className="space-y-1.5">
+                <h3 className="text-xs font-bold uppercase tracking-wider text-[#f3dca0]">
+                  Điểm đến Di sản tiêu biểu ({HISTORICAL_SITES.length} địa danh)
+                </h3>
+                <div className="flex flex-wrap gap-1.5">
+                  {HISTORICAL_SITES.map((site) => (
+                    <button
+                      key={site.id}
+                      type="button"
+                      onClick={() => {
+                        onSelectSite(site);
+                        onClose();
+                      }}
+                      className="inline-flex items-center gap-1 rounded border border-[#d4af37]/35 bg-[#1a242d] px-2 py-1 text-[11px] text-[#f3dca0] hover:border-[#d4af37] hover:bg-[#d4af37]/15 cursor-pointer"
+                    >
+                      <Landmark className="h-3 w-3 text-[#d4af37]" />
+                      <span>{site.name}</span>
+                    </button>
+                  ))}
+                </div>
+              </div>
+            </div>
           )}
 
           {tab === 'yields' && (
@@ -222,21 +391,24 @@ export function AlmanacModal({
               <div className="rounded-lg border border-slate-700/80 bg-[#1a242d]/80 p-3 space-y-1.5">
                 <h3 className="font-bold text-[#f6e3a1]">1. Lưới lục giác Uber H3 (Resolution 6)</h3>
                 <p className="text-[11px] leading-relaxed text-slate-300">
-                  Lãnh thổ Việt Nam (đất liền 63 tỉnh/thành, các đảo lớn như Phú Quốc, Côn Đảo,
-                  Cát Bà, Lý Sơn và hai quần đảo Hoàng Sa, Trường Sa) được chia thành{' '}
+                  Lãnh thổ Việt Nam (đất liền, các đảo lớn như Phú Quốc, Côn Đảo, Cát Bà, Lý Sơn và
+                  hai quần đảo Hoàng Sa, Trường Sa) được chia thành{' '}
                   <strong>{totalTiles.toLocaleString('vi-VN')}</strong> ô lục giác đều, mỗi ô có
-                  diện tích trung bình ~36,1 km².
+                  diện tích trung bình ~36,1 km², hỗ trợ chuyển đổi linh hoạt giữa{' '}
+                  <strong>34 tỉnh/thành (NQ 202/2025 &amp; TT 17/2025)</strong> và{' '}
+                  <strong>63 tỉnh/thành (trước 2025)</strong>.
                 </p>
               </div>
               <div className="rounded-lg border border-slate-700/80 bg-[#1a242d]/80 p-3 space-y-1.5">
-                <h3 className="font-bold text-[#f6e3a1]">2. Dữ liệu hạ tầng mở OpenStreetMap, SRTM DEM & GSO</h3>
+                <h3 className="font-bold text-[#f6e3a1]">2. Dữ liệu hạ tầng mở OpenStreetMap, SRTM DEM &amp; GSO</h3>
                 <p className="text-[11px] leading-relaxed text-slate-300">
                   Pipeline Python truy vấn Overpass API để lập chỉ mục{' '}
                   <strong>{totalFeatures.toLocaleString('vi-VN')}</strong> công trình thực tế (khu
                   công nghiệp, cảng biển, sân bay, cửa khẩu, nhà máy thủy điện/nhiệt điện/điện mặt
                   trời/gió, đường cao tốc, đường sắt và phân cấp đô thị), kết hợp{' '}
                   <strong>độ cao địa hình thực tế SRTM90m DEM</strong> (OpenTopoData / Copernicus)
-                  và <strong>mật độ dân số 63 tỉnh/thành (Tổng cục Thống kê GSO)</strong> — không bịa số liệu giả.
+                  và <strong>mật độ dân số gốc 63 tỉnh/thành (Tổng cục Thống kê GSO)</strong> được
+                  tổng hợp có trọng số theo diện tích lưới sang 34 tỉnh mới — không bịa số liệu giả.
                 </p>
               </div>
               <div className="rounded-lg border border-slate-700/80 bg-[#1a242d]/80 p-3 space-y-1.5">

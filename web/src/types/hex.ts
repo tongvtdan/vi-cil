@@ -1,10 +1,65 @@
 export type YieldKey = 'pop' | 'prod' | 'food' | 'energy' | 'trade';
 
-export type YieldLayerKey = 'overview' | YieldKey;
+export type YieldLayerKey = 'overview' | 'elevation' | YieldKey;
+
+export type AdminMode = '34' | '63';
 
 export type BasemapStyle = 'dark' | 'satellite' | 'terrain' | 'streets';
 
 export type AppMode = 'explorer' | 'analyst';
+
+export type HistoricalEra = 'all' | 'ancient' | 'feudal' | 'modern';
+
+export type HistoricalCategory = 'capital' | 'battle' | 'heritage' | 'maritime';
+
+export type GradeBand = 'all' | 'primary' | 'middle' | 'high';
+
+export interface HistoricalSite {
+  id: string;
+  name: string;
+  province: string;
+  archipelago?: string;
+  position: [number, number];
+  era: Exclude<HistoricalEra, 'all'>;
+  yearLabel: string;
+  category: HistoricalCategory;
+  grades: Exclude<GradeBand, 'all'>[];
+  curriculumTag: string;
+  summary: string;
+  geoConnection: string;
+}
+
+export interface StoryTourStep {
+  title: string;
+  subtitle: string;
+  province?: string;
+  archipelago?: string;
+  lng: number;
+  lat: number;
+  zoom: number;
+  layer: YieldLayerKey;
+  showHistory?: boolean;
+  era?: HistoricalEra;
+  highlightSiteId?: string;
+  narration: string;
+  takeaway: string;
+}
+
+export interface StoryTour {
+  id: string;
+  title: string;
+  shortTitle: string;
+  gradeLabel: string;
+  description: string;
+  steps: StoryTourStep[];
+}
+
+export interface QuestQuiz {
+  question: string;
+  options: string[];
+  correctIndex: number;
+  explanation: string;
+}
 
 export interface HexYields {
   pop: number;
@@ -18,11 +73,31 @@ export interface HexTile {
   h3: string;
   province: string;
   region: string;
+  oldProvince?: string;
+  oldRegion?: string;
   terrain: string;
   elev: number;
   yields: HexYields;
   features: string[];
   archipelago?: string;
+}
+
+export interface ProvinceRealStats {
+  population: number;
+  popSharePct: number;
+  areaKm2: number;
+  areaSharePct: number;
+  densityKm2: number;
+  popRank: number;
+  areaRank: number;
+  grdpBillionUsd?: number;
+  grdpSharePct?: number;
+  grdpPerCapitaUsd?: number;
+  grdpPerCapitaMvnd?: number;
+  grdpPerCapitaRank?: number;
+  hdi?: number;
+  hdiRank?: number;
+  urbanRatePct?: number;
 }
 
 export interface ProvinceSummary {
@@ -34,6 +109,9 @@ export interface ProvinceSummary {
   maxYields: HexYields;
   ranks: HexYields;
   topFeatures: string[];
+  avgElev?: number;
+  mergedFrom?: string[];
+  stats?: ProvinceRealStats;
 }
 
 export interface QuestDefinition {
@@ -43,8 +121,12 @@ export interface QuestDefinition {
   layer: YieldLayerKey;
   targetProvinces: string[];
   targetArchipelago?: string;
+  targetSiteId?: string;
+  gradeBand: Exclude<GradeBand, 'all'>;
+  curriculumTag: string;
   hint: string;
   takeaway: string;
+  quiz?: QuestQuiz;
 }
 
 export interface ProvinceBorderProperties {
