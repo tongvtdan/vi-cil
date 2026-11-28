@@ -232,7 +232,13 @@ export function LayerDock({
         </div>
       )}
 
-      <div className="relative flex items-center gap-1 rounded-md border border-[#8e7645] bg-[#121a24]/95 p-1 shadow-[0_6px_24px_rgba(0,0,0,0.68)] backdrop-blur-md overflow-x-auto [scrollbar-width:none] [&::-webkit-scrollbar]:hidden">
+      <div
+        style={{
+          background:
+            'linear-gradient(to right,#121a24 30%,transparent) left center/24px 100% no-repeat local, linear-gradient(to left,#121a24 30%,transparent) right center/24px 100% no-repeat local, linear-gradient(to right,rgba(212,175,55,.6),transparent) left center/10px 100% no-repeat scroll, linear-gradient(to left,rgba(212,175,55,.6),transparent) right center/10px 100% no-repeat scroll, rgba(18,26,36,.95)',
+        }}
+        className="relative flex items-center gap-1 rounded-md border border-[#8e7645] p-1 shadow-[0_6px_24px_rgba(0,0,0,0.68)] backdrop-blur-md overflow-x-auto [scrollbar-width:none] [&::-webkit-scrollbar]:hidden"
+      >
         {/* Resources / Infra toggle */}
         <button
           type="button"
@@ -299,6 +305,8 @@ export function LayerDock({
               type="button"
               onClick={() => onSelectLayer(key)}
               title={meta.description}
+              aria-label={DOCK_LABELS[key]}
+              aria-pressed={isActive}
               className={`inline-flex items-center gap-1.5 rounded border px-2 py-1 text-[11px] font-medium whitespace-nowrap transition-colors cursor-pointer ${
                 isActive
                   ? 'border-[#e2c26d] bg-gradient-to-b from-[#7b622f] to-[#4f3d1c] text-[#fff6dc] shadow-inner'

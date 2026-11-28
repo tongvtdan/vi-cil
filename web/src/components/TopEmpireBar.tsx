@@ -5,6 +5,7 @@ import {
   Check,
   Factory,
   GraduationCap,
+  Menu,
   Scale,
   Search,
   Share2,
@@ -173,6 +174,28 @@ export function TopEmpireBar({
   const [copiedShare, setCopiedShare] = useState(false);
   const copyTimerRef = useRef<number | null>(null);
   const searchContainerRef = useRef<HTMLDivElement | null>(null);
+  const mobileMenuRef = useRef<HTMLDivElement | null>(null);
+  const [mobileMenuOpen, setMobileMenuOpen] = useState(false);
+
+  useEffect(() => {
+    if (!mobileMenuOpen) return;
+    const onOutside = (e: MouseEvent | TouchEvent) => {
+      if (mobileMenuRef.current && !mobileMenuRef.current.contains(e.target as Node)) {
+        setMobileMenuOpen(false);
+      }
+    };
+    const onKey = (e: KeyboardEvent) => {
+      if (e.key === 'Escape') setMobileMenuOpen(false);
+    };
+    document.addEventListener('mousedown', onOutside);
+    document.addEventListener('touchstart', onOutside);
+    document.addEventListener('keydown', onKey);
+    return () => {
+      document.removeEventListener('mousedown', onOutside);
+      document.removeEventListener('touchstart', onOutside);
+      document.removeEventListener('keydown', onKey);
+    };
+  }, [mobileMenuOpen]);
 
   useEffect(() => {
     return () => {
@@ -338,6 +361,30 @@ export function TopEmpireBar({
   };
 
   const showDropdown = focused && query.trim().length > 0;
+
+  const mobileItems = [
+    { key: 'rank', icon: Trophy, label: 'Bảng xếp hạng Top 10', hint: '', onClick: onToggleLeaderboard, active: leaderboardOpen },
+    {
+      key: 'admin',
+      icon: Scale,
+      label: adminMode === '34' ? 'Đang xem 34 tỉnh (sau 2025)' : 'Đang xem 63 tỉnh (trước 2025)',
+      hint: 'Đổi',
+      onClick: onToggleAdminMode,
+      active: false,
+    },
+    {
+      key: 'mode',
+      icon: GraduationCap,
+      label: appMode === 'explorer' ? 'Chế độ Học sinh' : 'Chế độ Chuyên sâu',
+      hint: 'Đổi',
+      onClick: onToggleAppMode,
+      active: appMode === 'explorer',
+    },
+    { key: 'quest', icon: Award, label: 'Nhiệm vụ khám phá', hint: `${completedQuestsCount}/${totalQuestsCount}`, onClick: onToggleQuestPanel, active: questPanelOpen },
+    { key: 'compare', icon: Scale, label: 'So sánh 2 tỉnh/thành', hint: '', onClick: onOpenCompare, active: false },
+    { key: 'almanac', icon: BookOpen, label: 'Cẩm nang Địa lý', hint: '', onClick: onOpenAlmanac, active: false },
+    { key: 'share', icon: copiedShare ? Check : Share2, label: copiedShare ? 'Đã chép liên kết' : 'Chia sẻ góc nhìn này', hint: '', onClick: () => void handleCopyShareUrl(), active: false },
+  ];
 
   return (
     <header className="fixed top-0 inset-x-0 z-30 h-[42px] border-b border-[#8e7645]/80 bg-[#111923]/96 backdrop-blur-md shadow-[0_2px_14px_rgba(0,0,0,0.6)]">
@@ -582,6 +629,7 @@ export function TopEmpireBar({
             )}
           </div>
 
+          <div className="hidden sm:contents">
           {/* Top 10 Leaderboard */}
           <button
             type="button"
@@ -698,6 +746,43 @@ export function TopEmpireBar({
             )}
             <span className="hidden 2xl:inline">{copiedShare ? 'Đã chép' : 'Chia sẻ'}</span>
           </button>
+
+          </div>
+
+          {/* Mobile overflow menu */}
+          <div ref={mobileMenuRef} className="relative sm:hidden shrink-0">
+            <button
+              type="button"
+              onClick={() => setMobileMenuOpen((v) => !v)}
+              aria-expanded={mobileMenuOpen}
+              aria-label="Mở menu chức năng"
+              className="inline-flex h-7 items-center gap-1 rounded border border-[#7a6439] bg-[#17212d] px-1.5 text-[11px] font-medium text-[#f3dca0] cursor-pointer"
+            >
+              <Menu className="h-3.5 w-3.5 text-[#d4af37]" />
+              <span>Menu</span>
+            </button>
+            {mobileMenuOpen && (
+              <div className="fixed right-2 top-[46px] z-40 w-60 rounded-lg border border-[#8e7645] bg-[#121a24] p-1.5 shadow-2xl">
+                {mobileItems.map(({ key, icon: Icon, label, hint, onClick, active }) => (
+                  <button
+                    key={key}
+                    type="button"
+                    onClick={() => {
+                      setMobileMenuOpen(false);
+                      onClick();
+                    }}
+                    className={`flex w-full items-center gap-2.5 rounded px-2 py-2 text-left text-xs cursor-pointer ${
+                      active ? 'bg-[#2a2212] text-[#f6e3a1]' : 'text-slate-100 hover:bg-[#1a242d]'
+                    }`}
+                  >
+                    <Icon className="h-4 w-4 shrink-0 text-[#d4af37]" />
+                    <span className="flex-1">{label}</span>
+                    {hint && <span className="text-[11px] text-slate-400">{hint}</span>}
+                  </button>
+                ))}
+              </div>
+            )}
+          </div>
 
           {/* Basemap Switcher */}
           <BasemapSwitcher
