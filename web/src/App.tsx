@@ -118,19 +118,20 @@ export function App() {
 
   useEffect(() => {
     let active = true;
+    const base = import.meta.env.BASE_URL;
     Promise.all([
-      fetch('/data/vn_hex_grid.json').then((r) => {
+      fetch(`${base}data/vn_hex_grid.json`).then((r) => {
         if (!r.ok) throw new Error(`HTTP ${r.status} vn_hex_grid.json`);
         return r.json() as Promise<HexTile[]>;
       }),
-      fetch('/data/provinces_summary.json').then((r) => {
+      fetch(`${base}data/provinces_summary.json`).then((r) => {
         if (!r.ok) throw new Error(`HTTP ${r.status} provinces_summary.json`);
         return r.json() as Promise<ProvinceSummary[]>;
       }),
-      fetch('/data/vn_provinces_borders.geojson')
+      fetch(`${base}data/vn_provinces_borders.geojson`)
         .then((r) => (r.ok ? (r.json() as Promise<ProvinceBordersGeoJson>) : null))
         .catch(() => null),
-      fetch('/data/vn_infra_paths.json')
+      fetch(`${base}data/vn_infra_paths.json`)
         .then((r) => (r.ok ? (r.json() as Promise<InfraPathsData>) : null))
         .catch(() => null),
     ])

@@ -81,6 +81,11 @@ python pipeline/validate_data.py
 
 Dự án frontend là ứng dụng tĩnh hoàn toàn (`web/dist`), có thể deploy miễn phí trong vài phút:
 
+### GitHub Pages (tự động qua GitHub Actions)
+1. Repository đã có sẵn workflow [`.github/workflows/deploy-pages.yml`](.github/workflows/deploy-pages.yml) tự build `web/dist` khi push lên `master`/`main`.
+2. Vào **Settings → Pages → Build and deployment → Source: GitHub Actions**.
+3. Sau khi workflow chạy xong, truy cập tại `https://tongvtdan.github.io/vi-cil/`.
+
 ### Cloudflare Pages
 1. Kết nối repository GitHub vào **Cloudflare Dashboard → Workers & Pages → Create → Pages**.
 2. Cấu hình build:
