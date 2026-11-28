@@ -190,13 +190,23 @@ export function TopEmpireBar({
         setFocused(false);
       }
     };
+    const handleEscapeCapture = (e: KeyboardEvent) => {
+      if (e.key === 'Escape') {
+        e.preventDefault();
+        e.stopImmediatePropagation();
+        setFocused(false);
+        searchInputRef.current?.blur();
+      }
+    };
     document.addEventListener('mousedown', handleOutside);
     document.addEventListener('touchstart', handleOutside);
+    window.addEventListener('keydown', handleEscapeCapture, true);
     return () => {
       document.removeEventListener('mousedown', handleOutside);
       document.removeEventListener('touchstart', handleOutside);
+      window.removeEventListener('keydown', handleEscapeCapture, true);
     };
-  }, [focused]);
+  }, [focused, searchInputRef]);
 
   const handleCopyShareUrl = async () => {
     const url = window.location.href;
@@ -399,6 +409,12 @@ export function TopEmpireBar({
                 setFocused(true);
               }}
               onFocus={() => setFocused(true)}
+              onBlur={(e) => {
+                const nextTarget = e.relatedTarget as Node | null;
+                if (nextTarget && !searchContainerRef.current?.contains(nextTarget)) {
+                  setFocused(false);
+                }
+              }}
               onKeyDown={(e) => {
                 if (e.key === 'Escape') {
                   e.preventDefault();
