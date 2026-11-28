@@ -47,7 +47,7 @@ export function QuestPanel({
   return (
     <aside
       aria-label="Nhiệm vụ Khám phá Địa lý"
-      className="fixed left-3 top-[6.25rem] z-20 w-[calc(100vw-1.5rem)] max-w-[300px] rounded-xl border border-[#d4af37]/55 bg-[#141d24]/95 shadow-2xl backdrop-blur-md overflow-hidden"
+      className="fixed left-3 top-[52px] z-20 w-[calc(100vw-1.5rem)] max-w-[300px] rounded-md border border-[#8e7645] bg-[#121a24]/96 shadow-2xl backdrop-blur-md overflow-hidden"
     >
       {/* Header */}
       <div className="flex items-center justify-between gap-2 border-b border-[#d4af37]/25 px-3 py-2">
@@ -92,7 +92,7 @@ export function QuestPanel({
         />
       </div>
 
-      <div className="civ-scroll max-h-[45vh] md:max-h-[calc(100vh-25rem)] overflow-y-auto p-2.5 space-y-2.5">
+      <div className="civ-scroll max-h-[45vh] md:max-h-[calc(100vh-19.5rem)] overflow-y-auto p-2.5 space-y-2.5">
         {/* Active Quest Card */}
         <div className="rounded-lg border border-[#d4af37]/45 bg-[#1a242d]/90 p-2.5 space-y-2">
           <div className="flex items-center justify-between gap-2">

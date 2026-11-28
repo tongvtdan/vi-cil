@@ -1,4 +1,5 @@
-import { useEffect, useMemo, useRef, useState } from 'react';
+import { useEffect, useMemo, useRef, useState, type ComponentType } from 'react';
+import { Anchor, Building2, Crown, Landmark, Ship, Wheat } from 'lucide-react';
 import maplibregl from 'maplibre-gl';
 import DeckGL from '@deck.gl/react';
 import { WebMercatorViewport, type PickingInfo } from '@deck.gl/core';
@@ -156,6 +157,15 @@ interface ResourceBadgeDatum {
 interface BathymetryHex {
   h3: string;
   ring: 1 | 2;
+}
+
+function getCityCrest(province: string): ComponentType<{ className?: string }> {
+  if (province === 'Hà Nội') return Crown;
+  if (province === 'TP. Hồ Chí Minh') return Building2;
+  if (province === 'Hải Phòng' || province === 'Đà Nẵng' || province === 'Khánh Hòa') return Anchor;
+  if (province === 'Cần Thơ') return Wheat;
+  if (province === 'Thừa Thiên Huế' || province === 'Quảng Ninh') return Landmark;
+  return Ship;
 }
 
 function tileHashUnit(h3: string): number {
@@ -374,10 +384,12 @@ export function MapCanvas({
     return out;
   }, [tiles, tileCoords]);
 
-  const { fullBadges, regionalBadges } = useMemo(() => {
+  const { fullBadges, regionalBadges, majorHubBadges } = useMemo(() => {
     const full: ResourceBadgeDatum[] = [];
     const regional: ResourceBadgeDatum[] = [];
-    const seenParents = new Set<string>();
+    const majorHubs: ResourceBadgeDatum[] = [];
+    const seenParents5 = new Set<string>();
+    const seenParents4 = new Set<string>();
     for (const tile of tiles) {
       if (tile.features.length === 0) continue;
       const coord = tileCoords.get(tile.h3);
@@ -392,20 +404,28 @@ export function MapCanvas({
         parent5,
       };
       full.push(item);
-      const dedupeKey = `${parent5}::${sprite}`;
-      if (!seenParents.has(dedupeKey)) {
-        seenParents.add(dedupeKey);
+      const dedupeKey5 = `${parent5}::${sprite}`;
+      if (!seenParents5.has(dedupeKey5)) {
+        seenParents5.add(dedupeKey5);
         regional.push(item);
       }
+      if (sprite === 'res_airport' || sprite === 'res_port') {
+        const parent4 = cellToParent(tile.h3, 4);
+        const dedupeKey4 = `${parent4}::${sprite}`;
+        if (!seenParents4.has(dedupeKey4)) {
+          seenParents4.add(dedupeKey4);
+          majorHubs.push(item);
+        }
+      }
     }
-    return { fullBadges: full, regionalBadges: regional };
+    return { fullBadges: full, regionalBadges: regional, majorHubBadges: majorHubs };
   }, [tiles, tileCoords]);
 
-  const layers = useMemo(() => {
-    const selectedH3 = selectedTile?.h3 ?? null;
-    const hoveredH3 = hovered?.tile.h3 ?? null;
+  const zoomTier =
+    viewState.zoom >= 7.2 ? 3 : viewState.zoom >= 6.4 ? 2 : viewState.zoom >= 5.6 ? 1 : 0;
 
-    const coastalLayer =
+  const coastalLayer = useMemo(
+    () =>
       basemap === 'dark'
         ? new H3HexagonLayer<BathymetryHex>({
             id: 'vn-coastal-bathymetry',
@@ -420,9 +440,15 @@ export function MapCanvas({
             lineWidthUnits: 'pixels',
             getLineWidth: 1,
           })
-        : null;
+        : null,
+    [basemap, coastalRings],
+  );
 
-    const hexLayer = new H3HexagonLayer<HexTile>({
+  const hexLayer = useMemo(() => {
+    const selectedH3 = selectedTile?.h3 ?? null;
+    const hoveredH3 = hovered?.tile.h3 ?? null;
+
+    return new H3HexagonLayer<HexTile>({
       id: 'vn-h3-hex-grid',
       data: tiles,
       visible: hexOpacity > 0,
@@ -494,7 +520,19 @@ export function MapCanvas({
         getFillColor: 260,
       },
     });
+  }, [
+    tiles,
+    activeLayer,
+    hexOpacity,
+    is3D,
+    selectedTile,
+    selectedProvince,
+    scoreRange,
+    hovered?.tile.h3,
+    onSelectTile,
+  ]);
 
+  const terrainAndInfraLayers = useMemo(() => {
     const terrainSpriteLayer =
       hexOpacity > 0 && !is3D
         ? new IconLayer<TerrainSpriteDatum>({
@@ -520,7 +558,7 @@ export function MapCanvas({
           getPath: (d) => d,
           getColor: [74, 52, 32, 215],
           widthUnits: 'pixels',
-          getWidth: viewState.zoom >= 6.5 ? 4.8 : 2.8,
+          getWidth: zoomTier >= 2 ? 4.8 : 2.6,
           capRounded: true,
           jointRounded: true,
         })
@@ -534,7 +572,7 @@ export function MapCanvas({
           getPath: (d) => d,
           getColor: [236, 218, 172, 240],
           widthUnits: 'pixels',
-          getWidth: viewState.zoom >= 6.5 ? 2.5 : 1.4,
+          getWidth: zoomTier >= 2 ? 2.5 : 1.3,
           capRounded: true,
           jointRounded: true,
         })
@@ -548,29 +586,51 @@ export function MapCanvas({
           getPath: (d) => d,
           getColor: [62, 42, 30, 225],
           widthUnits: 'pixels',
-          getWidth: viewState.zoom >= 6.5 ? 2.0 : 1.1,
+          getWidth: zoomTier >= 2 ? 2.0 : 1.0,
           capRounded: true,
         })
       : null;
 
-    const activeBadges = viewState.zoom >= 6.8 ? fullBadges : regionalBadges;
-    const resourceBadgeLayer =
-      showInfra && viewState.zoom >= 5.0
-        ? new IconLayer<ResourceBadgeDatum>({
-            id: 'vn-resource-badges',
-            data: activeBadges,
-            pickable: false,
-            getPosition: (d) => d.position,
-            getIcon: (d) => CIV_SPRITES[d.sprite],
-            sizeUnits: 'pixels',
-            getSize: viewState.zoom >= 6.8 ? 22 : 16,
-            sizeMinPixels: 14,
-            sizeMaxPixels: 24,
-            alphaCutoff: 0.05,
-          })
-        : null;
+    const activeBadges =
+      zoomTier >= 3 ? fullBadges : zoomTier >= 2 ? regionalBadges : majorHubBadges;
+    const resourceBadgeLayer = showInfra
+      ? new IconLayer<ResourceBadgeDatum>({
+          id: 'vn-resource-badges',
+          data: activeBadges,
+          pickable: false,
+          getPosition: (d) => d.position,
+          getIcon: (d) => CIV_SPRITES[d.sprite],
+          sizeUnits: 'pixels',
+          getSize: zoomTier >= 3 ? 21 : zoomTier >= 2 ? 17 : 13,
+          sizeMinPixels: 12,
+          sizeMaxPixels: 23,
+          alphaCutoff: 0.05,
+        })
+      : null;
 
-    const visibleWonders = VIETNAM_WONDERS.filter((w) => viewState.zoom >= w.minZoom);
+    return [
+      terrainSpriteLayer,
+      highwayOutlineLayer,
+      highwayCoreLayer,
+      railwayLayer,
+      resourceBadgeLayer,
+    ].filter(Boolean);
+  }, [
+    terrainSprites,
+    fullBadges,
+    regionalBadges,
+    majorHubBadges,
+    activeLayer,
+    hexOpacity,
+    is3D,
+    showInfra,
+    zoomTier,
+  ]);
+
+  const labelLayers = useMemo(() => {
+    const minZoomForTier = zoomTier >= 2 ? 6.4 : zoomTier >= 1 ? 5.6 : 5.1;
+    const visibleWonders = VIETNAM_WONDERS.filter((w) => minZoomForTier >= w.minZoom);
+
     const wonderIconLayer = new IconLayer<WonderLandmark>({
       id: 'vn-wonder-icons',
       data: visibleWonders,
@@ -578,7 +638,7 @@ export function MapCanvas({
       getPosition: (d) => d.position,
       getIcon: (d) => CIV_SPRITES[d.sprite],
       sizeUnits: 'pixels',
-      getSize: viewState.zoom >= 6.5 ? 40 : 30,
+      getSize: zoomTier >= 2 ? 40 : 30,
       alphaCutoff: 0.05,
     });
 
@@ -604,7 +664,7 @@ export function MapCanvas({
     });
 
     const regionLabelLayer =
-      viewState.zoom < 7.4
+      zoomTier < 3
         ? new TextLayer<RegionLabel>({
             id: 'vn-region-labels',
             data: VIETNAM_REGIONS,
@@ -612,7 +672,7 @@ export function MapCanvas({
             getPosition: (d) => d.position,
             getText: (d) => d.text,
             getAngle: (d) => d.angle,
-            getSize: viewState.zoom >= 6.0 ? 14 : 12,
+            getSize: zoomTier >= 1 ? 14 : 12,
             getColor: [246, 234, 198, 210],
             fontFamily: '"Cinzel", "Be Vietnam Pro", serif',
             fontWeight: 700,
@@ -642,37 +702,13 @@ export function MapCanvas({
       lineHeight: 1.25,
     });
 
-    return [
-      coastalLayer,
-      hexLayer,
-      terrainSpriteLayer,
-      highwayOutlineLayer,
-      highwayCoreLayer,
-      railwayLayer,
-      resourceBadgeLayer,
-      wonderIconLayer,
-      wonderLabelLayer,
-      regionLabelLayer,
-      sovereigntyLayer,
-    ].filter(Boolean);
-  }, [
-    tiles,
-    coastalRings,
-    terrainSprites,
-    fullBadges,
-    regionalBadges,
-    basemap,
-    activeLayer,
-    hexOpacity,
-    is3D,
-    showInfra,
-    viewState.zoom,
-    selectedTile,
-    selectedProvince,
-    scoreRange,
-    hovered?.tile.h3,
-    onSelectTile,
-  ]);
+    return [wonderIconLayer, wonderLabelLayer, regionLabelLayer, sovereigntyLayer].filter(Boolean);
+  }, [zoomTier]);
+
+  const layers = useMemo(
+    () => [coastalLayer, hexLayer, ...terrainAndInfraLayers, ...labelLayers].filter(Boolean),
+    [coastalLayer, hexLayer, terrainAndInfraLayers, labelLayers],
+  );
 
   const projectedBanners = useMemo(() => {
     if (!showBanners || size.width <= 0 || size.height <= 0) return [];
@@ -710,7 +746,7 @@ export function MapCanvas({
           Number.isFinite(b.y) &&
           b.x > 60 &&
           b.x < size.width - 60 &&
-          b.y > 70 &&
+          b.y > 54 &&
           b.y < size.height - 90,
       );
   }, [
@@ -747,12 +783,13 @@ export function MapCanvas({
         style={{ position: 'absolute', inset: '0' }}
       />
 
-      {/* Civ VI-style City Banners */}
+      {/* Civ VI-style City Banners with Left Score Pill + Right Specialty Crest */}
       {showBanners && (
         <div className="absolute inset-0 pointer-events-none z-10 overflow-hidden">
           {projectedBanners.map((city) => {
             const isActive = selectedProvince === city.province;
             const showExpanded = viewState.zoom >= 6.4 && city.yields !== null;
+            const CrestIcon = getCityCrest(city.province);
             return (
               <button
                 key={city.name}
@@ -769,7 +806,9 @@ export function MapCanvas({
                   </span>
                 )}
                 <div
-                  className={`flex flex-col overflow-hidden rounded-md border shadow-[0_4px_14px_rgba(0,0,0,0.65)] transition-colors ${
+                  className={`flex flex-col overflow-hidden rounded-full border shadow-[0_4px_14px_rgba(0,0,0,0.68)] transition-colors ${
+                    showExpanded ? 'rounded-md' : 'rounded-full'
+                  } ${
                     isActive
                       ? 'border-[#f6e3a1] bg-[#1e2a38]/96'
                       : 'border-[#9c8048] bg-[#151d27]/95 group-hover:border-[#f6e3a1]'
@@ -778,7 +817,7 @@ export function MapCanvas({
                   <div className="flex items-center">
                     {city.score !== null && (
                       <span
-                        className="flex items-center gap-0.5 px-1.5 py-0.5 text-[10px] font-bold text-white tabular-nums"
+                        className="flex items-center gap-0.5 px-2 py-0.5 text-[10px] font-bold text-white tabular-nums"
                         style={{ backgroundColor: city.badgeColor }}
                       >
                         <span>{city.score}</span>
@@ -787,6 +826,9 @@ export function MapCanvas({
                     )}
                     <span className="font-display px-2 py-0.5 text-[11px] font-bold tracking-wider text-slate-100 uppercase whitespace-nowrap group-hover:text-[#f6e3a1]">
                       {city.name}
+                    </span>
+                    <span className="mr-1 flex h-4 w-4 items-center justify-center rounded-full border border-[#8e7645] bg-[#1c2836] text-[#f3dca0] shrink-0">
+                      <CrestIcon className="h-2.5 w-2.5" />
                     </span>
                   </div>
                   {showExpanded && city.yields && (

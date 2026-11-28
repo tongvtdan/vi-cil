@@ -94,14 +94,15 @@ export function HistogramLegend({
   }, [dragStartBin, dragCurrentBin, lockedRange, onLockedRangeChange, onHoveredRangeChange]);
 
   const visibilityClass = isInspectorOpen ? 'hidden md:block' : 'block';
+  const rightAnchorClass = isInspectorOpen ? 'md:right-[356px]' : 'md:right-3';
 
   if (!open) {
     return (
-      <div className={`${visibilityClass} fixed right-3 bottom-[4.5rem] 2xl:bottom-3 z-20`}>
+      <div className={`${visibilityClass} fixed right-3 ${rightAnchorClass} bottom-[58px] z-20 transition-[right] duration-200`}>
         <button
           type="button"
           onClick={onToggleOpen}
-          className="inline-flex items-center gap-2 rounded-xl border border-[#d4af37]/55 bg-[#141d24]/94 px-3 py-1.5 text-xs font-semibold text-[#f3dca0] shadow-xl backdrop-blur-md hover:border-[#f6e3a1] cursor-pointer"
+          className="inline-flex items-center gap-2 rounded-md border border-[#8e7645] bg-[#121a24]/95 px-2.5 py-1 text-[11px] font-semibold text-[#f3dca0] shadow-xl backdrop-blur-md hover:border-[#f6e3a1] cursor-pointer"
           aria-label="Mở chú giải phân bố điểm"
         >
           <BarChart3 className="h-3.5 w-3.5 text-[#d4af37]" />
@@ -119,7 +120,7 @@ export function HistogramLegend({
   return (
     <aside
       aria-label="Chú giải phân bố chỉ số"
-      className={`${visibilityClass} fixed right-3 bottom-[4.5rem] 2xl:bottom-3 z-20 w-[calc(100vw-1.5rem)] max-w-[280px] rounded-xl border border-[#d4af37]/50 bg-[#141d24]/94 shadow-2xl backdrop-blur-md overflow-hidden`}
+      className={`${visibilityClass} fixed right-3 ${rightAnchorClass} bottom-[58px] z-20 w-[calc(100vw-1.5rem)] max-w-[280px] rounded-md border border-[#8e7645] bg-[#121a24]/96 shadow-2xl backdrop-blur-md overflow-hidden transition-[right] duration-200`}
     >
       {/* Header */}
       <div className="flex items-center justify-between gap-2 border-b border-[#d4af37]/25 px-3 py-1.5">

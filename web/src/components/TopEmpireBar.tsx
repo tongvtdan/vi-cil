@@ -1,6 +1,21 @@
-import { useMemo, useState, type RefObject } from 'react';
-import { Anchor, Compass, Search, X } from 'lucide-react';
+import { useMemo, useState, type ComponentType, type RefObject } from 'react';
+import {
+  Award,
+  BookOpen,
+  Factory,
+  GraduationCap,
+  Scale,
+  Search,
+  Ship,
+  Star,
+  Trophy,
+  Users,
+  Wheat,
+  X,
+  Zap,
+} from 'lucide-react';
 import type {
+  AppMode,
   BasemapStyle,
   HexTile,
   HexYields,
@@ -8,7 +23,7 @@ import type {
   YieldKey,
   YieldLayerKey,
 } from '../types/hex';
-import { LAYER_META, YIELD_KEYS } from '../utils/mapMeta';
+import { LAYER_META, YIELD_KEYS, stripVi } from '../utils/mapMeta';
 import { BasemapSwitcher } from './BasemapSwitcher';
 
 interface FeatureSearchItem {
@@ -27,6 +42,16 @@ interface TopEmpireBarProps {
   hexOpacity: number;
   onSelectBasemap: (style: BasemapStyle) => void;
   onChangeHexOpacity: (opacity: number) => void;
+  appMode: AppMode;
+  onToggleAppMode: () => void;
+  leaderboardOpen: boolean;
+  onToggleLeaderboard: () => void;
+  questPanelOpen: boolean;
+  onToggleQuestPanel: () => void;
+  completedQuestsCount: number;
+  totalQuestsCount: number;
+  onOpenCompare: () => void;
+  onOpenAlmanac: () => void;
   searchInputRef: RefObject<HTMLInputElement | null>;
   featureIndex: FeatureSearchItem[];
   onJumpProvince: (province: string) => void;
@@ -34,14 +59,13 @@ interface TopEmpireBarProps {
   onJumpView: (lng: number, lat: number, zoom: number) => void;
 }
 
-function stripVi(str: string): string {
-  return str
-    .replace(/đ/g, 'd')
-    .replace(/Đ/g, 'D')
-    .normalize('NFKD')
-    .replace(/[\u0300-\u036f]/g, '')
-    .toLowerCase();
-}
+const YIELD_ICONS: Record<YieldKey, ComponentType<{ className?: string }>> = {
+  pop: Users,
+  prod: Factory,
+  food: Wheat,
+  energy: Zap,
+  trade: Ship,
+};
 
 export function TopEmpireBar({
   provinces,
@@ -52,6 +76,16 @@ export function TopEmpireBar({
   hexOpacity,
   onSelectBasemap,
   onChangeHexOpacity,
+  appMode,
+  onToggleAppMode,
+  leaderboardOpen,
+  onToggleLeaderboard,
+  questPanelOpen,
+  onToggleQuestPanel,
+  completedQuestsCount,
+  totalQuestsCount,
+  onOpenCompare,
+  onOpenAlmanac,
   searchInputRef,
   featureIndex,
   onJumpProvince,
@@ -74,78 +108,60 @@ export function TopEmpireBar({
   const showDropdown = focused && query.trim().length > 0;
 
   return (
-    <header className="fixed top-0 inset-x-0 z-30 border-b border-[#d4af37]/40 bg-[#141d24]/92 backdrop-blur-md">
-      <div className="mx-auto flex flex-nowrap items-center justify-between gap-2 px-3 py-2 sm:px-4">
-        {/* Brand + National Yield Pills */}
-        <div className="flex items-center gap-3 shrink-0">
+    <header className="fixed top-0 inset-x-0 z-30 h-[42px] border-b border-[#8e7645]/80 bg-[#111923]/96 backdrop-blur-md shadow-[0_2px_14px_rgba(0,0,0,0.6)]">
+      <div className="mx-auto flex h-full items-center justify-between gap-2 px-2.5 sm:px-3">
+        {/* Far Left: Circular Civ Emblem + Bare National Yield Stats */}
+        <div className="flex items-center gap-3 min-w-0 shrink-0">
           <button
             type="button"
             onClick={() => onJumpView(108.2, 15.8, 5.1)}
             className="flex items-center gap-2 shrink-0 cursor-pointer group"
-            title="Quay về toàn cảnh Việt Nam"
+            title="VIETNAM CIV · Quay về toàn cảnh Việt Nam"
           >
-            <span className="flex h-7 w-7 items-center justify-center rounded-md border border-[#d4af37]/70 bg-[#1a242d] text-[#d4af37] group-hover:bg-[#d4af37]/15">
-              <Compass className="h-4 w-4" />
+            <span className="flex h-7 w-7 items-center justify-center rounded-full border border-[#c9a44c] bg-gradient-to-b from-[#1e4369] to-[#122840] text-[#f6e3a1] shadow-inner group-hover:border-[#f6e3a1]">
+              <Star className="h-3.5 w-3.5 fill-[#f6e3a1]" />
             </span>
-            <span className="font-display text-xs sm:text-base font-bold tracking-wider text-[#f3dca0] whitespace-nowrap">
+            <span className="hidden sm:inline font-display text-xs font-bold tracking-[0.14em] text-[#f3dca0] whitespace-nowrap">
               VIETNAM CIV
             </span>
           </button>
 
-          <div className="hidden xl:flex items-center gap-1">
+          <div className="hidden lg:flex items-center gap-3.5 pl-1">
             {YIELD_KEYS.map((key: YieldKey) => {
               const meta = LAYER_META[key];
+              const Icon = YIELD_ICONS[key];
               const isActive = activeLayer === key;
               return (
                 <button
                   key={key}
                   type="button"
                   onClick={() => onSelectLayer(key)}
-                  className={`flex items-center gap-1 rounded-md border px-1.5 py-1 text-[11px] whitespace-nowrap transition-colors cursor-pointer ${
-                    isActive
-                      ? 'bg-[#1a242d] border-[#d4af37] text-white'
-                      : 'bg-[#0b1116]/60 border-slate-700/70 text-slate-300 hover:border-[#d4af37]/50'
+                  title={`${meta.label}: trung bình toàn quốc ${nationalAvg[key]}/100`}
+                  className={`relative flex items-center gap-1 py-1 text-xs font-bold tabular-nums transition-opacity cursor-pointer ${
+                    isActive ? 'text-white opacity-100' : 'text-slate-100/90 opacity-85 hover:opacity-100'
                   }`}
                 >
-                  <span
-                    className="h-2 w-2 rounded-full shrink-0"
-                    style={{ backgroundColor: meta.accent }}
-                  />
-                  <span>{meta.shortLabel}</span>
-                  <span className="font-semibold tabular-nums" style={{ color: meta.accent }}>
-                    {nationalAvg[key]}
+                  <span style={{ color: meta.accent }}>
+                    <Icon className="h-3.5 w-3.5" />
                   </span>
+                  <span>{nationalAvg[key]}</span>
+                  {isActive && (
+                    <span
+                      className="absolute inset-x-0 -bottom-[5px] h-[2px] rounded-full"
+                      style={{ backgroundColor: meta.accent }}
+                    />
+                  )}
                 </button>
               );
             })}
           </div>
         </div>
 
-        {/* Quick Sovereignty Jumps + Search */}
+        {/* Right: Pill Search + Compact Antique-Gold Civ VI Controls */}
         <div className="flex items-center gap-1.5 flex-1 sm:flex-initial justify-end min-w-0">
-          <div className="hidden md:flex items-center gap-1 shrink-0">
-            <button
-              type="button"
-              onClick={() => onJumpView(112.0, 16.5, 7.6)}
-              className="inline-flex items-center gap-1 rounded-md border border-[#d4af37]/40 bg-[#1a242d] px-2 py-1 text-[11px] whitespace-nowrap text-[#f3dca0] hover:border-[#d4af37] cursor-pointer"
-              title="Bay tới Quần đảo Hoàng Sa (Đà Nẵng)"
-            >
-              <Anchor className="h-3 w-3 text-[#d4af37] shrink-0" />
-              <span>Hoàng Sa</span>
-            </button>
-            <button
-              type="button"
-              onClick={() => onJumpView(114.0, 10.0, 6.7)}
-              className="inline-flex items-center gap-1 rounded-md border border-[#d4af37]/40 bg-[#1a242d] px-2 py-1 text-[11px] whitespace-nowrap text-[#f3dca0] hover:border-[#d4af37] cursor-pointer"
-              title="Bay tới Quần đảo Trường Sa (Khánh Hòa)"
-            >
-              <Anchor className="h-3 w-3 text-[#d4af37] shrink-0" />
-              <span>Trường Sa</span>
-            </button>
-          </div>
-
-          <div className="relative w-full max-w-[240px] sm:w-52 lg:w-56">
-            <Search className="pointer-events-none absolute left-2.5 top-1/2 h-3.5 w-3.5 -translate-y-1/2 text-slate-400" />
+          {/* Pill Search */}
+          <div className="relative flex-1 sm:flex-initial min-w-0 max-w-[140px] sm:w-44 lg:w-48 xl:w-52">
+            <Search className="pointer-events-none absolute left-2.5 top-1/2 h-3 w-3 -translate-y-1/2 text-slate-400" />
             <input
               ref={searchInputRef}
               type="text"
@@ -153,22 +169,26 @@ export function TopEmpireBar({
               onChange={(e) => setQuery(e.target.value)}
               onFocus={() => setFocused(true)}
               onBlur={() => setTimeout(() => setFocused(false), 160)}
-              placeholder="Tìm tỉnh, sân bay, KCN... (/)"
-              className="w-full rounded-md border border-[#d4af37]/40 bg-[#0b1116]/90 py-1.5 pl-8 pr-7 text-xs text-slate-100 placeholder:text-slate-400 focus:border-[#d4af37] focus:outline-none"
+              placeholder="Tìm tỉnh, sân bay..."
+              className="h-7 w-full rounded-full border border-[#6e5b37] bg-[#0a1017] pl-7 pr-6 text-[11px] text-slate-100 placeholder:text-slate-400 focus:border-[#d4af37] focus:outline-none"
             />
-            {query && (
+            {query ? (
               <button
                 type="button"
                 onClick={() => setQuery('')}
                 className="absolute right-2 top-1/2 -translate-y-1/2 text-slate-400 hover:text-slate-200 cursor-pointer"
                 aria-label="Xóa tìm kiếm"
               >
-                <X className="h-3.5 w-3.5" />
+                <X className="h-3 w-3" />
               </button>
+            ) : (
+              <span className="pointer-events-none hidden sm:flex absolute right-2 top-1/2 -translate-y-1/2 h-4 w-4 items-center justify-center rounded border border-slate-700 bg-[#141d24] text-[9px] font-mono text-slate-400">
+                /
+              </span>
             )}
 
             {showDropdown && (
-              <div className="civ-scroll absolute right-0 mt-1.5 max-h-72 w-72 overflow-y-auto rounded-lg border border-[#d4af37]/50 bg-[#141d24] p-1.5 shadow-2xl">
+              <div className="civ-scroll absolute right-0 mt-1.5 max-h-72 w-72 overflow-y-auto rounded-lg border border-[#8e7645] bg-[#121a24] p-1.5 shadow-2xl z-40">
                 {results.provs.length === 0 && results.feats.length === 0 ? (
                   <p className="px-2 py-2 text-xs text-slate-400">Không tìm thấy địa danh phù hợp.</p>
                 ) : (
@@ -211,6 +231,82 @@ export function TopEmpireBar({
             )}
           </div>
 
+          {/* Top 10 Leaderboard */}
+          <button
+            type="button"
+            onClick={onToggleLeaderboard}
+            aria-pressed={leaderboardOpen}
+            title="Bảng xếp hạng Top 10 Tỉnh/Thành"
+            className={`inline-flex h-7 items-center gap-1 rounded border px-1.5 sm:px-2 text-[11px] font-medium whitespace-nowrap transition-colors cursor-pointer shrink-0 ${
+              leaderboardOpen
+                ? 'border-[#e2c26d] bg-gradient-to-b from-[#7b622f] to-[#4f3d1c] text-[#fff6dc]'
+                : 'border-[#7a6439] bg-[#17212d] text-[#f3dca0] hover:border-[#d4af37]'
+            }`}
+          >
+            <Trophy className="h-3.5 w-3.5 text-[#d4af37] shrink-0" />
+            <span className="hidden md:inline">Top 10</span>
+          </button>
+
+          {/* Explorer vs Analyst Mode */}
+          <button
+            type="button"
+            onClick={onToggleAppMode}
+            aria-pressed={appMode === 'explorer'}
+            title="Chuyển chế độ Học sinh (giải thích dễ hiểu) / Chuyên sâu"
+            className={`inline-flex h-7 items-center gap-1 rounded border px-1.5 sm:px-2 text-[11px] font-medium whitespace-nowrap transition-colors cursor-pointer shrink-0 ${
+              appMode === 'explorer'
+                ? 'border-emerald-400/75 bg-emerald-950/90 text-emerald-200'
+                : 'border-[#7a6439] bg-[#17212d] text-slate-200 hover:border-[#d4af37]'
+            }`}
+          >
+            <GraduationCap className="h-3.5 w-3.5 text-[#d4af37] shrink-0" />
+            <span className="hidden xl:inline">
+              {appMode === 'explorer' ? 'Học sinh' : 'Chuyên sâu'}
+            </span>
+          </button>
+
+          {/* Discovery Quests */}
+          <button
+            type="button"
+            onClick={onToggleQuestPanel}
+            aria-pressed={questPanelOpen}
+            title="Nhiệm vụ Khám phá Địa lý"
+            className={`inline-flex h-7 items-center gap-1 rounded border px-1.5 sm:px-2 text-[11px] font-medium whitespace-nowrap transition-colors cursor-pointer shrink-0 ${
+              questPanelOpen
+                ? 'border-[#e2c26d] bg-gradient-to-b from-[#7b622f] to-[#4f3d1c] text-[#fff6dc]'
+                : 'border-[#7a6439] bg-[#17212d] text-slate-200 hover:border-[#d4af37]'
+            }`}
+          >
+            <Award className="h-3.5 w-3.5 text-[#d4af37] shrink-0" />
+            <span className="hidden xl:inline">Nhiệm vụ</span>
+            <span className="hidden md:inline rounded bg-[#0a1017]/90 px-1 text-[10px] text-[#f3dca0] tabular-nums">
+              {completedQuestsCount}/{totalQuestsCount}
+            </span>
+          </button>
+
+          {/* Province Compare */}
+          <button
+            type="button"
+            onClick={onOpenCompare}
+            title="So sánh 2 Tỉnh/Thành"
+            aria-label="So sánh 2 Tỉnh/Thành"
+            className="inline-flex h-7 w-7 items-center justify-center rounded border border-[#7a6439] bg-[#17212d] text-[#f3dca0] hover:border-[#d4af37] cursor-pointer shrink-0"
+          >
+            <Scale className="h-3.5 w-3.5 text-[#d4af37]" />
+          </button>
+
+          {/* Almanac */}
+          <button
+            type="button"
+            onClick={onOpenAlmanac}
+            title="Cẩm nang Địa lý (Almanac)"
+            className="inline-flex h-7 items-center gap-1 rounded border border-[#7a6439] bg-[#17212d] px-1.5 sm:px-2 text-[11px] font-medium whitespace-nowrap text-[#f3dca0] hover:border-[#d4af37] cursor-pointer shrink-0"
+          >
+            <BookOpen className="h-3.5 w-3.5 text-[#d4af37] shrink-0" />
+            <span className="hidden xl:inline">Cẩm nang</span>
+          </button>
+
+          {/* Basemap Switcher */}
           <BasemapSwitcher
             basemap={basemap}
             hexOpacity={hexOpacity}

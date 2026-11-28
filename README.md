@@ -9,7 +9,9 @@ Bản đồ chiến thuật tương tác dạng lưới lục giác **Uber H3** 
 - **Empire Leaderboard:** Bảng xếp hạng Top 10 Tỉnh/Thành dẫn đầu theo từng chỉ số, bấm để bay camera (`flyTo`) và làm nổi bật ranh giới ô của tỉnh.
 - **Interactive Histogram Legend:** Biểu đồ phân bố điểm 0–100 cho phép rê chuột hoặc kéo chọn khoảng điểm để lọc trực tiếp các ô lục giác trên bản đồ, kèm thống kê nhanh toàn quốc.
 - **Tile & Province Inspector + Tìm kiếm nhanh (`/`):** Xem thứ hạng toàn quốc (`#rank/63`), so sánh trung bình cả nước và danh sách công trình hạ tầng thực tế (sân bay, cảng biển, KCN, nhà máy điện...).
-- **URL Hash State:** Chia sẻ trực tiếp góc nhìn, lớp dữ liệu, chế độ 3D và tỉnh/ô đang chọn qua URL.
+- **Chế độ Giáo dục (Education Mode):** Chuyển đổi giữa chế độ **Học sinh** (giải thích nhân–quả vì sao vùng đạt điểm cao) và **Chuyên sâu**; tích hợp 9 **Nhiệm vụ Khám phá Địa lý** lưu huy hiệu cục bộ, công cụ **So sánh 2 Tỉnh/Thành** và **Cẩm nang Địa lý (Civilopedia)** về 6 vùng kinh tế & phương pháp luận dữ liệu.
+- **Đa bản đồ nền (Multi-Basemap Switcher):** Chuyển đổi mượt mà giữa 4 kiểu nền (*Civilization*, *Vệ tinh thật*, *Địa hình*, *Đường phố*) kèm tùy chỉnh độ mờ lưới lục giác H3 (100% / 55% / Ẩn lưới).
+- **URL Hash State:** Chia sẻ trực tiếp góc nhìn, lớp dữ liệu, chế độ 3D, bản đồ nền, chế độ hiển thị và tỉnh/ô đang chọn qua URL.
 
 ## Cấu trúc thư mục
 

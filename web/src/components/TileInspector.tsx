@@ -7,7 +7,6 @@ interface TileInspectorProps {
   provinceSummary: ProvinceSummary | null;
   nationalAvg: HexYields;
   appMode: AppMode;
-  legendOpen?: boolean;
   onFlyProvince: (province: string) => void;
   onClose: () => void;
 }
@@ -79,7 +78,6 @@ export function TileInspector({
   provinceSummary,
   nationalAvg,
   appMode,
-  legendOpen = false,
   onFlyProvince,
   onClose,
 }: TileInspectorProps) {
@@ -98,11 +96,7 @@ export function TileInspector({
       };
 
   return (
-    <aside
-      className={`civ-scroll fixed right-3 top-16 ${
-        legendOpen ? 'bottom-[4.5rem] md:bottom-[19.5rem] 2xl:bottom-[15.5rem]' : 'bottom-[4.5rem]'
-      } z-20 w-[calc(100vw-1.5rem)] max-w-xs sm:max-w-sm overflow-y-auto rounded-xl border border-[#d4af37]/55 bg-[#141d24]/95 shadow-2xl backdrop-blur-md`}
-    >
+    <aside className="civ-scroll fixed right-0 top-[42px] bottom-0 z-20 w-full sm:w-[344px] overflow-y-auto border-l border-[#8e7645] bg-[#121a24]/97 shadow-2xl backdrop-blur-md">
       {/* Top brass accent bar */}
       <div className="h-1 w-full bg-gradient-to-r from-[#8b6b1c] via-[#d4af37] to-[#8b6b1c]" />
 
@@ -311,10 +305,10 @@ export function TileInspector({
           <button
             type="button"
             onClick={() => onFlyProvince(provinceSummary.province)}
-            className="flex w-full items-center justify-center gap-1.5 rounded-lg border border-[#d4af37]/60 bg-[#1a242d] px-3 py-2 text-xs font-semibold text-[#f3dca0] hover:bg-[#d4af37]/15 cursor-pointer"
+            className="flex w-full items-center justify-center gap-1.5 rounded border border-[#e2c26d] bg-gradient-to-b from-[#c49f4c] to-[#8c6c28] px-3 py-2 text-xs font-bold uppercase tracking-wider text-[#111822] shadow hover:brightness-110 cursor-pointer"
           >
-            <Navigation className="h-3.5 w-3.5 text-[#d4af37]" />
-            <span>Bay tới trung tâm {provinceSummary.province}</span>
+            <Navigation className="h-3.5 w-3.5 text-[#111822]" />
+            <span>Bay tới {provinceSummary.province}</span>
           </button>
         )}
       </div>

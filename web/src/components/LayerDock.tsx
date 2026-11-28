@@ -1,5 +1,17 @@
-import { Box, Building2, Compass, Factory, MapPin, Ship, Users, Wheat, Zap } from 'lucide-react';
-import type { ComponentType } from 'react';
+import { useEffect, useRef, useState, type ComponentType } from 'react';
+import {
+  Anchor,
+  Box,
+  Building2,
+  Compass,
+  Factory,
+  Gem,
+  Map as MapIcon,
+  Ship,
+  Users,
+  Wheat,
+  Zap,
+} from 'lucide-react';
 import type { YieldLayerKey } from '../types/hex';
 import { LAYER_META } from '../utils/mapMeta';
 
@@ -12,6 +24,8 @@ interface LayerDockProps {
   onToggleBanners: () => void;
   showInfra: boolean;
   onToggleInfra: () => void;
+  inspectorOpen: boolean;
+  onJumpView: (lng: number, lat: number, zoom: number) => void;
 }
 
 const LAYER_ICONS: Record<YieldLayerKey, ComponentType<{ className?: string }>> = {
@@ -25,6 +39,15 @@ const LAYER_ICONS: Record<YieldLayerKey, ComponentType<{ className?: string }>> 
 
 const LAYER_ORDER: YieldLayerKey[] = ['overview', 'pop', 'prod', 'food', 'energy', 'trade'];
 
+const DOCK_LABELS: Record<YieldLayerKey, string> = {
+  overview: 'Địa hình',
+  pop: 'Dân số',
+  prod: 'Công nghiệp',
+  food: 'Nông nghiệp',
+  energy: 'Năng lượng',
+  trade: 'Giao thương',
+};
+
 export function LayerDock({
   activeLayer,
   onSelectLayer,
@@ -34,13 +57,181 @@ export function LayerDock({
   onToggleBanners,
   showInfra,
   onToggleInfra,
+  inspectorOpen,
+  onJumpView,
 }: LayerDockProps) {
+  const [mapMenuOpen, setMapMenuOpen] = useState(false);
+  const triggerRef = useRef<HTMLDivElement | null>(null);
+  const popoverRef = useRef<HTMLDivElement | null>(null);
+
+  useEffect(() => {
+    if (!mapMenuOpen) return;
+    const onPointerDown = (e: MouseEvent) => {
+      const target = e.target as Node;
+      if (
+        triggerRef.current &&
+        !triggerRef.current.contains(target) &&
+        (!popoverRef.current || !popoverRef.current.contains(target))
+      ) {
+        setMapMenuOpen(false);
+      }
+    };
+    const onKeyDown = (e: KeyboardEvent) => {
+      if (e.key === 'Escape') setMapMenuOpen(false);
+    };
+    document.addEventListener('mousedown', onPointerDown);
+    window.addEventListener('keydown', onKeyDown);
+    return () => {
+      document.removeEventListener('mousedown', onPointerDown);
+      window.removeEventListener('keydown', onKeyDown);
+    };
+  }, [mapMenuOpen]);
+
+  const activeMapCount = (showBanners ? 1 : 0) + (is3D ? 1 : 0) + (showInfra ? 1 : 0);
+
   return (
     <nav
       aria-label="Lớp dữ liệu bản đồ"
-      className="fixed bottom-3 left-1/2 z-20 -translate-x-1/2 max-w-[calc(100vw-1rem)]"
+      className={`fixed bottom-3 left-1/2 -translate-x-1/2 md:left-auto md:translate-x-0 z-20 max-w-[calc(100vw-1rem)] transition-[right] duration-200 ${
+        inspectorOpen ? 'md:right-[356px]' : 'md:right-3'
+      }`}
     >
-      <div className="flex items-center gap-1 overflow-x-auto [scrollbar-width:none] [&::-webkit-scrollbar]:hidden rounded-xl border border-[#d4af37]/50 bg-[#141d24]/94 px-2 py-1.5 shadow-2xl backdrop-blur-md">
+      {mapMenuOpen && (
+        <div
+          ref={popoverRef}
+          className="absolute bottom-full left-0 mb-2 z-40 w-56 rounded-md border border-[#8e7645] bg-[#121a24]/98 p-2.5 shadow-2xl backdrop-blur-md space-y-2.5"
+        >
+          <p className="text-[10px] font-semibold uppercase tracking-wider text-[#f3dca0]">
+            Lớp hiển thị
+          </p>
+          <div className="space-y-1.5 text-xs">
+            <button
+              type="button"
+              onClick={onToggleBanners}
+              className="flex w-full items-center justify-between rounded px-2 py-1.5 hover:bg-[#1a242d] cursor-pointer"
+            >
+              <span className="inline-flex items-center gap-2 text-slate-200">
+                <Building2 className="h-3.5 w-3.5 text-[#d4af37]" />
+                Nhãn đô thị
+              </span>
+              <span
+                className={`h-4 w-7 rounded-full p-0.5 transition-colors ${
+                  showBanners ? 'bg-[#c9a44c]' : 'bg-slate-700'
+                }`}
+              >
+                <span
+                  className={`block h-3 w-3 rounded-full bg-[#0b1116] transition-transform ${
+                    showBanners ? 'translate-x-3' : 'translate-x-0'
+                  }`}
+                />
+              </span>
+            </button>
+
+            <button
+              type="button"
+              onClick={onToggle3D}
+              className="flex w-full items-center justify-between rounded px-2 py-1.5 hover:bg-[#1a242d] cursor-pointer"
+            >
+              <span className="inline-flex items-center gap-2 text-slate-200">
+                <Box className="h-3.5 w-3.5 text-[#d4af37]" />
+                Nâng khối 3D
+              </span>
+              <span
+                className={`h-4 w-7 rounded-full p-0.5 transition-colors ${
+                  is3D ? 'bg-[#c9a44c]' : 'bg-slate-700'
+                }`}
+              >
+                <span
+                  className={`block h-3 w-3 rounded-full bg-[#0b1116] transition-transform ${
+                    is3D ? 'translate-x-3' : 'translate-x-0'
+                  }`}
+                />
+              </span>
+            </button>
+          </div>
+
+          <div className="border-t border-[#8e7645]/35 pt-2 space-y-1">
+            <p className="text-[10px] font-semibold uppercase tracking-wider text-[#f3dca0] mb-1">
+              Định vị nhanh
+            </p>
+            <button
+              type="button"
+              onClick={() => {
+                onJumpView(112.0, 16.5, 7.6);
+                setMapMenuOpen(false);
+              }}
+              className="flex w-full items-center gap-2 rounded px-2 py-1 text-left text-[11px] text-slate-200 hover:bg-[#1a242d] hover:text-[#f6e3a1] cursor-pointer"
+            >
+              <Anchor className="h-3 w-3 text-[#d4af37]" />
+              Quần đảo Hoàng Sa (Đà Nẵng)
+            </button>
+            <button
+              type="button"
+              onClick={() => {
+                onJumpView(114.0, 10.0, 6.7);
+                setMapMenuOpen(false);
+              }}
+              className="flex w-full items-center gap-2 rounded px-2 py-1 text-left text-[11px] text-slate-200 hover:bg-[#1a242d] hover:text-[#f6e3a1] cursor-pointer"
+            >
+              <Anchor className="h-3 w-3 text-[#d4af37]" />
+              Quần đảo Trường Sa (Khánh Hòa)
+            </button>
+            <button
+              type="button"
+              onClick={() => {
+                onJumpView(108.2, 15.8, 5.1);
+                setMapMenuOpen(false);
+              }}
+              className="flex w-full items-center gap-2 rounded px-2 py-1 text-left text-[11px] text-slate-200 hover:bg-[#1a242d] hover:text-[#f6e3a1] cursor-pointer"
+            >
+              <Compass className="h-3 w-3 text-[#d4af37]" />
+              Toàn cảnh Việt Nam
+            </button>
+          </div>
+        </div>
+      )}
+
+      <div className="relative flex items-center gap-1 rounded-md border border-[#8e7645] bg-[#121a24]/95 p-1 shadow-[0_6px_24px_rgba(0,0,0,0.68)] backdrop-blur-md overflow-x-auto md:overflow-visible [scrollbar-width:none] [&::-webkit-scrollbar]:hidden">
+        {/* Resources / Infra toggle */}
+        <button
+          type="button"
+          onClick={onToggleInfra}
+          aria-pressed={showInfra}
+          title="Bật/tắt đường cao tốc & huy hiệu hạ tầng OSM"
+          className={`inline-flex items-center gap-1.5 rounded border px-2 py-1 text-[11px] font-medium whitespace-nowrap transition-colors cursor-pointer ${
+            showInfra
+              ? 'border-[#9c8048] bg-[#1d2836] text-[#f3dca0]'
+              : 'border-transparent text-slate-300 hover:bg-[#1a242d] hover:text-white'
+          }`}
+        >
+          <Gem className="h-3.5 w-3.5 text-[#d4af37]" />
+          <span className={inspectorOpen ? 'hidden 2xl:inline' : 'hidden sm:inline'}>Hạ tầng</span>
+        </button>
+
+        {/* Map Layers Popover Trigger */}
+        <div ref={triggerRef} className="relative shrink-0">
+          <button
+            type="button"
+            onClick={() => setMapMenuOpen((v) => !v)}
+            aria-expanded={mapMenuOpen}
+            title="Lớp phủ bản đồ & nhảy nhanh Hoàng Sa / Trường Sa"
+            className={`inline-flex items-center gap-1.5 rounded border px-2 py-1 text-[11px] font-medium whitespace-nowrap transition-colors cursor-pointer ${
+              mapMenuOpen
+                ? 'border-[#d4af37] bg-[#1e2a38] text-[#f6e3a1]'
+                : 'border-[#6e5b37]/70 bg-[#17212d] text-[#f3dca0] hover:border-[#d4af37]'
+            }`}
+          >
+            <MapIcon className="h-3.5 w-3.5 text-[#d4af37]" />
+            <span className={inspectorOpen ? 'hidden 2xl:inline' : 'hidden sm:inline'}>Bản đồ</span>
+            <span className="rounded-full bg-[#c9a44c] px-1.5 text-[10px] font-bold text-[#111822] tabular-nums">
+              {activeMapCount}
+            </span>
+          </button>
+        </div>
+
+        <div className="mx-0.5 h-5 w-px bg-[#8e7645]/45 shrink-0" />
+
+        {/* 6 Lens Buttons with Gold-Bronze Active Fill */}
         {LAYER_ORDER.map((key) => {
           const meta = LAYER_META[key];
           const Icon = LAYER_ICONS[key];
@@ -51,66 +242,29 @@ export function LayerDock({
               type="button"
               onClick={() => onSelectLayer(key)}
               title={meta.description}
-              className={`inline-flex items-center gap-1.5 rounded-lg border px-2.5 py-1.5 text-xs font-medium whitespace-nowrap transition-colors cursor-pointer ${
+              className={`inline-flex items-center gap-1.5 rounded border px-2 py-1 text-[11px] font-medium whitespace-nowrap transition-colors cursor-pointer ${
                 isActive
-                  ? 'bg-[#1a242d] border-[#d4af37] text-[#f6e3a1] shadow-inner'
-                  : 'border-transparent text-slate-300 hover:bg-[#1a242d]/70 hover:text-white'
+                  ? 'border-[#e2c26d] bg-gradient-to-b from-[#7b622f] to-[#4f3d1c] text-[#fff6dc] shadow-inner'
+                  : 'border-transparent text-slate-200/90 hover:bg-[#1a242d] hover:text-white'
               }`}
             >
-              <span style={{ color: isActive ? meta.accent : undefined }}>
+              <span style={{ color: isActive ? '#fff6dc' : meta.accent }}>
                 <Icon className="h-3.5 w-3.5" />
               </span>
-              <span>{meta.shortLabel}</span>
+              <span
+                className={
+                  inspectorOpen
+                    ? isActive
+                      ? 'hidden sm:inline'
+                      : 'hidden 2xl:inline'
+                    : 'inline'
+                }
+              >
+                {DOCK_LABELS[key]}
+              </span>
             </button>
           );
         })}
-
-        <div className="mx-1 h-5 w-px bg-[#d4af37]/30 shrink-0" />
-
-        <button
-          type="button"
-          onClick={onToggle3D}
-          aria-pressed={is3D}
-          title="Bật/tắt chế độ nâng khối 3D theo chỉ số"
-          className={`inline-flex items-center gap-1 rounded-lg border px-2.5 py-1.5 text-xs font-semibold whitespace-nowrap transition-colors cursor-pointer ${
-            is3D
-              ? 'bg-[#d4af37]/20 border-[#d4af37] text-[#f6e3a1]'
-              : 'border-slate-700/70 bg-[#0b1116]/60 text-slate-300 hover:border-[#d4af37]/50'
-          }`}
-        >
-          <Box className="h-3.5 w-3.5" />
-          <span>3D</span>
-        </button>
-
-        <button
-          type="button"
-          onClick={onToggleBanners}
-          aria-pressed={showBanners}
-          title="Bật/tắt nhãn đô thị"
-          className={`inline-flex items-center gap-1 rounded-lg border px-2 py-1.5 text-xs whitespace-nowrap transition-colors cursor-pointer ${
-            showBanners
-              ? 'bg-[#1a242d] border-[#d4af37]/60 text-[#f3dca0]'
-              : 'border-slate-700/70 bg-[#0b1116]/60 text-slate-400 hover:text-slate-200'
-          }`}
-        >
-          <Building2 className="h-3.5 w-3.5" />
-          <span className="hidden sm:inline">Đô thị</span>
-        </button>
-
-        <button
-          type="button"
-          onClick={onToggleInfra}
-          aria-pressed={showInfra}
-          title="Bật/tắt điểm hạ tầng thực tế"
-          className={`inline-flex items-center gap-1 rounded-lg border px-2 py-1.5 text-xs whitespace-nowrap transition-colors cursor-pointer ${
-            showInfra
-              ? 'bg-[#1a242d] border-[#d4af37]/60 text-[#f3dca0]'
-              : 'border-slate-700/70 bg-[#0b1116]/60 text-slate-400 hover:text-slate-200'
-          }`}
-        >
-          <MapPin className="h-3.5 w-3.5" />
-          <span className="hidden sm:inline">Hạ tầng</span>
-        </button>
       </div>
     </nav>
   );

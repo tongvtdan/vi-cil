@@ -179,16 +179,25 @@ export const TERRAIN_LABELS_VI: Record<string, string> = {
 };
 
 const TERRAIN_BASE_COLORS: Record<string, [number, number, number]> = {
-  urban: [154, 144, 122],
-  delta: [130, 168, 76],
-  coastal: [108, 152, 86],
-  highland: [158, 146, 86],
-  mountain: [96, 114, 88],
-  plains: [96, 146, 72],
-  island: [92, 158, 90],
+  urban: [164, 154, 132],
+  delta: [142, 180, 82],
+  coastal: [118, 162, 92],
+  highland: [172, 158, 92],
+  mountain: [112, 128, 98],
+  plains: [108, 158, 78],
+  island: [102, 170, 96],
 };
 
-function hashH3(h3: string): number {
+export function stripVi(str: string): string {
+  return str
+    .replace(/đ/g, 'd')
+    .replace(/Đ/g, 'D')
+    .normalize('NFKD')
+    .replace(/[\u0300-\u036f]/g, '')
+    .toLowerCase();
+}
+
+export function hashH3(h3: string): number {
   let h = 2166136261;
   for (let i = 0; i < h3.length; i++) {
     h ^= h3.charCodeAt(i);
@@ -273,7 +282,7 @@ export interface WonderLandmark {
 
 export const VIETNAM_WONDERS: WonderLandmark[] = [
   { name: 'Tháp Rùa', position: [105.852, 21.028], sprite: 'wonder_landmark', minZoom: 5.6 },
-  { name: 'Vịnh Hạ Long', position: [107.12, 20.88], sprite: 'wonder_landmark', minZoom: 5.5 },
+  { name: 'Vịnh Hạ Long', position: [107.45, 20.84], sprite: 'wonder_landmark', minZoom: 5.5 },
   { name: 'Kinh thành Huế', position: [107.578, 16.469], sprite: 'wonder_landmark', minZoom: 5.6 },
   { name: 'Cầu Rồng', position: [108.227, 16.061], sprite: 'wonder_landmark', minZoom: 5.8 },
   { name: 'Landmark 81', position: [106.722, 10.795], sprite: 'wonder_landmark', minZoom: 5.6 },

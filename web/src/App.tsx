@@ -1,5 +1,4 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
-import { Award, BookOpen, GraduationCap, Scale, Trophy } from 'lucide-react';
 import { FlyToInterpolator } from '@deck.gl/core';
 import { cellToLatLng } from 'h3-js';
 import type {
@@ -13,7 +12,9 @@ import type {
 } from './types/hex';
 import {
   INITIAL_VIEW_STATE,
+  LAYER_META,
   parseHashState,
+  stripVi,
   writeHashState,
   type MapViewState,
 } from './utils/mapMeta';
@@ -31,15 +32,6 @@ import { AlmanacModal } from './components/AlmanacModal';
 
 const MODE_STORAGE_KEY = 'vi-cil-mode';
 const QUESTS_STORAGE_KEY = 'vi-cil-quests-v1';
-
-function stripVi(str: string): string {
-  return str
-    .replace(/đ/g, 'd')
-    .replace(/Đ/g, 'D')
-    .normalize('NFKD')
-    .replace(/[\u0300-\u036f]/g, '')
-    .toLowerCase();
-}
 
 export function App() {
   const initialHash = useMemo(() => parseHashState(), []);
@@ -327,13 +319,19 @@ export function App() {
           takeaway: quest.takeaway,
         });
       } else {
+        const pickedRank =
+          quest.layer !== 'overview' ? provinceMap[province]?.ranks[quest.layer] : undefined;
+        const rankDetail =
+          pickedRank !== undefined
+            ? ` (hạng #${pickedRank}/63 về ${LAYER_META[quest.layer].shortLabel})`
+            : '';
         setQuestFeedback({
           type: 'retry',
-          message: `Bạn vừa chọn ${tile?.archipelago ?? province}. Chưa đúng mục tiêu, thử bấm "Gợi ý" nhé!`,
+          message: `Bạn vừa chọn ${tile?.archipelago ?? province}${rankDetail}. Chưa phải mục tiêu — thử xem bảng Top 10 hoặc bấm "Gợi ý" nhé!`,
         });
       }
     },
-    [questPanelOpen, activeQuestId],
+    [questPanelOpen, activeQuestId, provinceMap],
   );
 
   const handleUseQuestHint = useCallback(
@@ -427,6 +425,31 @@ export function App() {
     appMode,
   ]);
 
+  // Sync browser Back/Forward or manual hash edits
+  useEffect(() => {
+    const onHashChange = () => {
+      const next = parseHashState();
+      setViewState((prev) => ({
+        ...prev,
+        longitude: next.lng ?? prev.longitude,
+        latitude: next.latitude ?? prev.latitude,
+        zoom: next.zoom ?? prev.zoom,
+        pitch: next.is3D !== undefined ? (next.is3D ? 46 : 0) : prev.pitch,
+      }));
+      if (next.layer) setActiveLayer(next.layer);
+      if (next.is3D !== undefined) setIs3D(next.is3D);
+      setBasemap(next.basemap ?? 'dark');
+      setHexOpacity(
+        next.hexOpacity ?? (next.basemap && next.basemap !== 'dark' ? 0.55 : 1),
+      );
+      setAppMode(next.mode ?? 'analyst');
+      setSelectedProvince(next.province ?? null);
+      setSelectedTile(next.h3 ? (tiles.find((t) => t.h3 === next.h3) ?? null) : null);
+    };
+    window.addEventListener('hashchange', onHashChange);
+    return () => window.removeEventListener('hashchange', onHashChange);
+  }, [tiles]);
+
   // Global keyboard shortcuts: / to focus search, Esc to close inspector/modals
   useEffect(() => {
     const onKeyDown = (e: KeyboardEvent) => {
@@ -506,79 +529,22 @@ export function App() {
         hexOpacity={hexOpacity}
         onSelectBasemap={handleSelectBasemap}
         onChangeHexOpacity={setHexOpacity}
+        appMode={appMode}
+        onToggleAppMode={handleToggleAppMode}
+        leaderboardOpen={leaderboardOpen}
+        onToggleLeaderboard={handleToggleLeaderboard}
+        questPanelOpen={questPanelOpen}
+        onToggleQuestPanel={handleToggleQuestPanel}
+        completedQuestsCount={completedQuests.length}
+        totalQuestsCount={DISCOVERY_QUESTS.length}
+        onOpenCompare={() => setCompareOpen(true)}
+        onOpenAlmanac={() => setAlmanacOpen(true)}
         searchInputRef={searchInputRef}
         featureIndex={featureIndex}
         onJumpProvince={handleSelectProvince}
         onJumpTile={handleJumpTile}
         onJumpView={flyTo}
       />
-
-      {/* Unified Top-Left Action Strip */}
-      <div className="fixed left-3 top-[3.4rem] z-20 flex items-center gap-1.5 max-w-[calc(100vw-1.5rem)] overflow-x-auto [scrollbar-width:none] [&::-webkit-scrollbar]:hidden">
-        <button
-          type="button"
-          onClick={handleToggleLeaderboard}
-          aria-pressed={leaderboardOpen}
-          className={`inline-flex items-center gap-1.5 rounded-xl border px-2.5 py-1.5 text-xs font-semibold whitespace-nowrap shadow-xl backdrop-blur-md transition-colors cursor-pointer ${
-            leaderboardOpen
-              ? 'border-[#d4af37] bg-[#1a242d]/95 text-[#f6e3a1]'
-              : 'border-[#d4af37]/50 bg-[#141d24]/92 text-[#f3dca0] hover:border-[#f6e3a1]'
-          }`}
-        >
-          <Trophy className="h-3.5 w-3.5 text-[#d4af37]" />
-          <span>Top 10</span>
-        </button>
-
-        <button
-          type="button"
-          onClick={handleToggleAppMode}
-          aria-pressed={appMode === 'explorer'}
-          title="Chuyển chế độ Học sinh (giải thích dễ hiểu) / Chuyên sâu"
-          className={`inline-flex items-center gap-1.5 rounded-xl border px-2.5 py-1.5 text-xs font-semibold whitespace-nowrap shadow-xl backdrop-blur-md transition-colors cursor-pointer ${
-            appMode === 'explorer'
-              ? 'border-emerald-400/75 bg-emerald-950/90 text-emerald-200'
-              : 'border-[#d4af37]/45 bg-[#141d24]/92 text-slate-200 hover:border-[#d4af37]'
-          }`}
-        >
-          <GraduationCap className="h-3.5 w-3.5 text-[#d4af37]" />
-          <span>{appMode === 'explorer' ? 'Học sinh' : 'Chuyên sâu'}</span>
-        </button>
-
-        <button
-          type="button"
-          onClick={handleToggleQuestPanel}
-          aria-pressed={questPanelOpen}
-          className={`inline-flex items-center gap-1.5 rounded-xl border px-2.5 py-1.5 text-xs font-semibold whitespace-nowrap shadow-xl backdrop-blur-md transition-colors cursor-pointer ${
-            questPanelOpen
-              ? 'border-[#d4af37] bg-[#1a242d]/95 text-[#f6e3a1]'
-              : 'border-[#d4af37]/45 bg-[#141d24]/92 text-slate-200 hover:border-[#d4af37]'
-          }`}
-        >
-          <Award className="h-3.5 w-3.5 text-[#d4af37]" />
-          <span>Nhiệm vụ</span>
-          <span className="rounded bg-[#0b1116]/80 px-1 py-0.2 text-[10px] text-[#f3dca0] tabular-nums">
-            {completedQuests.length}/{DISCOVERY_QUESTS.length}
-          </span>
-        </button>
-
-        <button
-          type="button"
-          onClick={() => setCompareOpen(true)}
-          className="inline-flex items-center gap-1.5 rounded-xl border border-[#d4af37]/45 bg-[#141d24]/92 px-2.5 py-1.5 text-xs font-semibold whitespace-nowrap text-slate-200 shadow-xl backdrop-blur-md hover:border-[#d4af37] hover:text-[#f6e3a1] cursor-pointer"
-        >
-          <Scale className="h-3.5 w-3.5 text-[#d4af37]" />
-          <span>So sánh</span>
-        </button>
-
-        <button
-          type="button"
-          onClick={() => setAlmanacOpen(true)}
-          className="inline-flex items-center gap-1.5 rounded-xl border border-[#d4af37]/45 bg-[#141d24]/92 px-2.5 py-1.5 text-xs font-semibold whitespace-nowrap text-slate-200 shadow-xl backdrop-blur-md hover:border-[#d4af37] hover:text-[#f6e3a1] cursor-pointer"
-        >
-          <BookOpen className="h-3.5 w-3.5 text-[#d4af37]" />
-          <span>Cẩm nang</span>
-        </button>
-      </div>
 
       <Leaderboard
         provinces={provinces}
@@ -616,6 +582,8 @@ export function App() {
         onToggleBanners={() => setShowBanners((v) => !v)}
         showInfra={showInfra}
         onToggleInfra={() => setShowInfra((v) => !v)}
+        inspectorOpen={Boolean(selectedTile || activeProvinceSummary)}
+        onJumpView={flyTo}
       />
 
       <Minimap
@@ -652,7 +620,6 @@ export function App() {
         provinceSummary={activeProvinceSummary}
         nationalAvg={nationalAvg}
         appMode={appMode}
-        legendOpen={legendOpen}
         onFlyProvince={handleSelectProvince}
         onClose={() => {
           setSelectedTile(null);

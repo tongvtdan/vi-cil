@@ -48,7 +48,7 @@ export function Leaderboard({
   return (
     <aside
       aria-label="Bảng xếp hạng Đế chế"
-      className="fixed left-3 top-[6.25rem] z-20 w-[calc(100vw-1.5rem)] max-w-[272px] rounded-xl border border-[#d4af37]/50 bg-[#141d24]/94 shadow-2xl backdrop-blur-md overflow-hidden"
+      className="fixed left-3 top-[52px] z-20 w-[calc(100vw-1.5rem)] max-w-[272px] rounded-md border border-[#8e7645] bg-[#121a24]/96 shadow-2xl backdrop-blur-md overflow-hidden"
     >
       <div className="flex items-center justify-between gap-2 border-b border-[#d4af37]/25 px-3 py-2">
         <div className="flex items-center gap-1.5 min-w-0">
@@ -87,7 +87,7 @@ export function Leaderboard({
         </div>
       </div>
 
-      <div className="civ-scroll max-h-[42vh] md:max-h-[calc(100vh-25rem)] overflow-y-auto p-1.5 space-y-1">
+      <div className="civ-scroll max-h-[42vh] md:max-h-[calc(100vh-19.5rem)] overflow-y-auto p-1.5 space-y-1">
         {topTen.map((prov, idx) => {
           const score = getProvinceLayerScore(prov, activeLayer);
           const isSelected = selectedProvince === prov.province;

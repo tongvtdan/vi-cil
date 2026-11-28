@@ -17,8 +17,8 @@ const LON_MIN = 101.8;
 const LON_MAX = 117.2;
 const LAT_MIN = 6.8;
 const LAT_MAX = 23.8;
-const WIDTH = 152;
-const HEIGHT = 196;
+const WIDTH = 166;
+const HEIGHT = 198;
 
 function projectToCanvas(lat: number, lng: number): [number, number] {
   const x = ((lng - LON_MIN) / (LON_MAX - LON_MIN)) * WIDTH;
@@ -120,18 +120,25 @@ export function Minimap({
   };
 
   return (
-    <aside className="hidden md:block fixed bottom-3 left-3 z-20 rounded-xl border border-[#d4af37]/50 bg-[#141d24]/92 shadow-2xl backdrop-blur-md overflow-hidden">
-      <div className="flex items-center justify-between border-b border-[#d4af37]/25 px-2.5 py-1 text-[10px] uppercase tracking-wider text-[#f3dca0]">
-        <span>Bản đồ thu nhỏ</span>
-        <button
-          type="button"
-          onClick={() => setCollapsed((v) => !v)}
-          className="text-slate-300 hover:text-white cursor-pointer"
-          aria-label={collapsed ? 'Mở bản đồ thu nhỏ' : 'Thu gọn bản đồ thu nhỏ'}
-        >
-          {collapsed ? <Maximize2 className="h-3 w-3" /> : <Minimize2 className="h-3 w-3" />}
-        </button>
-      </div>
+    <aside className="hidden md:block group fixed bottom-3 left-3 z-20 rounded-sm border-[1.5px] border-[#8e7645] bg-[#122b44] shadow-[0_6px_22px_rgba(0,0,0,0.72)] overflow-hidden">
+      <button
+        type="button"
+        onClick={() => setCollapsed((v) => !v)}
+        className={`absolute right-1 top-1 z-10 rounded border border-[#8e7645]/70 bg-[#121a24]/85 p-1 text-[#f3dca0] transition-opacity cursor-pointer ${
+          collapsed ? 'opacity-100 static m-1 inline-flex items-center gap-1 px-2 text-[10px]' : 'opacity-0 group-hover:opacity-100'
+        }`}
+        aria-label={collapsed ? 'Mở bản đồ thu nhỏ' : 'Thu gọn bản đồ thu nhỏ'}
+        title={collapsed ? 'Mở bản đồ thu nhỏ' : 'Thu gọn'}
+      >
+        {collapsed ? (
+          <>
+            <Maximize2 className="h-3 w-3" />
+            <span>Bản đồ nhỏ</span>
+          </>
+        ) : (
+          <Minimize2 className="h-3 w-3" />
+        )}
+      </button>
       {!collapsed && (
         <canvas
           ref={canvasRef}
