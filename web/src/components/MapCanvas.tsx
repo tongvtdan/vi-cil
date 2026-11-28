@@ -765,8 +765,11 @@ export function MapCanvas({
       getTilt: 14,
     });
 
+    // Islands (Hoàng Sa, Trường Sa) lie offshore: there is no road leg to draw.
+    const hasRoadLeg = flightPlan.lastMileKm >= 10 && !flightPlan.archipelago;
+
     const lastMileLayer =
-      flightPlan.lastMileKm >= 10
+      hasRoadLeg
         ? new PathLayer<[number, number][]>({
             id: 'vn-flight-last-mile',
             data: [
@@ -797,7 +800,7 @@ export function MapCanvas({
         lineColor: [246, 227, 161, 255],
         radius: 22,
       },
-      ...(flightPlan.lastMileKm >= 10
+      ...(hasRoadLeg
         ? [
             {
               position: [flightPlan.targetLng, flightPlan.targetLat] as [number, number],
@@ -877,7 +880,7 @@ export function MapCanvas({
         backgroundColor: [16, 23, 32, 238],
         pixelOffset: [0, 0],
       },
-      ...(flightPlan.lastMileKm >= 25
+      ...(hasRoadLeg && flightPlan.lastMileKm >= 25
         ? [
             {
               position: [
@@ -1016,7 +1019,13 @@ export function MapCanvas({
         if (e.target !== e.currentTarget) return;
         const widthDeg = (360 * (size.width / 512)) / Math.pow(2, viewState.zoom);
         const step = widthDeg * 0.1;
-        const next = { ...viewState };
+        // Drop any leftover fly-to transition so each key press moves the map immediately.
+        const {
+          transitionDuration: _transitionDuration,
+          transitionInterpolator: _transitionInterpolator,
+          ...rest
+        } = viewState;
+        const next = { ...rest };
         switch (e.key) {
           case 'ArrowLeft':
             next.longitude -= step;

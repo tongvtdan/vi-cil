@@ -116,6 +116,8 @@ function scoreProvinceMatch(p: ProvinceSummary, q: string): number {
 function scoreFeatureMatch(feat: FeatureSearchItem, q: string): number {
   const norm = normalizeSearchText(feat.name);
   if (!norm.includes(q)) return 0;
+  // Short queries (1-2 chars) only match by exact/prefix to avoid noisy substring hits.
+  if (q.length < 3 && !norm.startsWith(q)) return 0;
 
   let score = norm === q ? 100 : norm.startsWith(q) ? 60 : 30;
   if (norm.includes('hoang sa') || norm.includes('truong sa')) score += 45;
@@ -297,6 +299,7 @@ export function TopEmpireBar({
       let score = 0;
       if (nameNorm === q) score = 100;
       else if (nameNorm.startsWith(q)) score = 85;
+      else if (q.length < 3) score = 0;
       else if (nameNorm.includes(q)) score = 70;
       else if (archNorm.includes(q)) score = 60;
       else if (provNorm.includes(q) || prov2025Norm.includes(q)) score = 45;

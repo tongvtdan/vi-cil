@@ -70,7 +70,9 @@ export function FlightCard({ flightPlan, onToggleFlightPlan, onChangeFlightOrigi
           <p className="text-xs text-slate-300">
             {flightPlan.lastMileKm < 15
               ? 'Nằm ngay tại khu vực điểm đến'
-              : `Cách điểm đến ~${flightPlan.lastMileKm.toLocaleString('vi-VN')} km · hướng ${flightPlan.lastMileBearingVi}`}
+              : flightPlan.archipelago
+                ? `Quần đảo nằm ngoài khơi, cách ~${flightPlan.lastMileKm.toLocaleString('vi-VN')} km · hướng ${flightPlan.lastMileBearingVi}`
+                : `Cách điểm đến ~${flightPlan.lastMileKm.toLocaleString('vi-VN')} km · hướng ${flightPlan.lastMileBearingVi}`}
           </p>
 
           <div className="flex items-center gap-1.5">
@@ -189,9 +191,9 @@ export function FlightCard({ flightPlan, onToggleFlightPlan, onChangeFlightOrigi
 
           {flightPlan.lastMileKm >= 15 && (
             <p className="text-[11px] leading-relaxed text-amber-200/90">
-              Hạ cánh tại {flightPlan.destination.shortName}, di chuyển tiếp ~
-              {flightPlan.lastMileKm.toLocaleString('vi-VN')} km hướng{' '}
-              {flightPlan.lastMileBearingVi} tới {flightPlan.targetName}.
+              {flightPlan.archipelago
+                ? `Hạ cánh tại ${flightPlan.destination.shortName}; ${flightPlan.targetName} nằm ngoài khơi cách ~${flightPlan.lastMileKm.toLocaleString('vi-VN')} km hướng ${flightPlan.lastMileBearingVi}, cần đi tiếp bằng đường biển hoặc đường không.`
+                : `Hạ cánh tại ${flightPlan.destination.shortName}, di chuyển tiếp ~${flightPlan.lastMileKm.toLocaleString('vi-VN')} km hướng ${flightPlan.lastMileBearingVi} tới ${flightPlan.targetName}.`}
             </p>
           )}
 

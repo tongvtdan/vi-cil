@@ -261,12 +261,23 @@ export function HistogramLegend({
 
         {/* Scale ticks */}
         {activeLayer === 'elevation' ? (
-          <div className="flex justify-between text-[11px] text-slate-400 tabular-nums px-0.5">
-            <span>0m</span>
-            <span>50m</span>
-            <span>200m</span>
-            <span>500m</span>
-            <span>1000m+</span>
+          <div
+            className="relative h-4 text-[11px] text-slate-400 tabular-nums"
+            aria-hidden="true"
+          >
+            {/* Ticks sit at the score breakpoints of elevationToScore, so they match the bars. */}
+            {[0, 20, 40, 60, 80].map((score) => (
+              <span
+                key={score}
+                className="absolute top-0 whitespace-nowrap"
+                style={{
+                  left: `${score}%`,
+                  transform: score === 0 ? 'none' : 'translateX(-50%)',
+                }}
+              >
+                {scoreToElevationLabel(score)}
+              </span>
+            ))}
           </div>
         ) : (
           <div className="flex justify-between text-[11px] text-slate-400 tabular-nums px-0.5">
