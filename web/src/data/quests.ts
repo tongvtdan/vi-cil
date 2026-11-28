@@ -42,7 +42,11 @@ export function buildDiscoveryQuests(
   // Central Vietnam Trade leader: Khánh Hòa / TP. Huế in 34-mode, Đà Nẵng in 63-mode
   const centralTradeTargets =
     adminMode === '34' ? ['Khánh Hòa', 'TP. Huế'] : ['Đà Nẵng'];
-  const centralTradeLead = provinceMap[centralTradeTargets[0]];
+  // Derive the actual leader (best trade rank) among the accepted targets from data.
+  const centralTradeLead = centralTradeTargets
+    .map((name) => provinceMap[name])
+    .filter((p): p is ProvinceSummary => Boolean(p))
+    .sort((a, b) => a.ranks.trade - b.ranks.trade)[0];
   const centralTradeRank = centralTradeLead?.ranks.trade;
   const centralTradeScore = centralTradeLead ? fmtScore(centralTradeLead.avgYields.trade) : null;
 

@@ -131,6 +131,13 @@ def main() -> None:
 
     total_hex_count = 0
     for s in summaries:
+        st = s.get("stats") or {}
+        urb = st.get("urbanRatePct")
+        if urb is not None and not (isinstance(urb, (int, float)) and 1.0 <= urb <= 100.0):
+            fail(f"Invalid urbanRatePct for {s.get('province')}: {urb}")
+        hdi = st.get("hdi")
+        if hdi is not None and not (isinstance(hdi, (int, float)) and 0.3 <= hdi <= 0.99):
+            fail(f"Invalid hdi for {s.get('province')}: {hdi}")
         total_hex_count += int(s.get("hexCount", 0))
         center = s.get("center")
         if (

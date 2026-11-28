@@ -89,7 +89,13 @@ def parse_number(text: str, vi_locale: bool = False) -> float | None:
         # Vietnamese format: '.' thousands separator, ',' decimal separator
         if "," in raw:
             raw = raw.replace(".", "").replace(",", ".")
-        elif raw.count(".") >= 2 or (raw.count(".") == 1 and len(raw.split(".")[1]) == 3):
+        elif raw.count(".") >= 2 or (
+            raw.count(".") == 1
+            and len(raw.split(".")[1]) == 3
+            and raw.split(".")[0] not in ("0", "")
+        ):
+            # Ambiguous '4.680' is read as thousands; callers cross-check magnitude
+            # (see parse_grdp_from_wikitext) since a leading '0.' is always a decimal.
             raw = raw.replace(".", "")
     else:
         raw = raw.replace(",", "")
@@ -141,14 +147,48 @@ def _extract_row_cells(row: str) -> list[str]:
     return cells
 
 
+def _split_top_level_tables(wikitext: str) -> list[str]:
+    """Return the body of every top-level `{| ... |}` table, honouring nesting."""
+    tables: list[str] = []
+    depth = 0
+    start = 0
+    for m in re.finditer(r"\{\||\|\}", wikitext):
+        if m.group(0) == "{|":
+            if depth == 0:
+                start = m.end()
+            depth += 1
+        elif depth > 0:
+            depth -= 1
+            if depth == 0:
+                tables.append(wikitext[start : m.start()])
+    return tables
+
+
+def _pick_data_table(
+    wikitext: str, norm_to_canonical: dict[str, str], min_cells: int
+) -> str:
+    """Pick the table whose rows match the most provinces (skips infobox/navbox tables)."""
+    tables = _split_top_level_tables(wikitext) or [wikitext]
+    best, best_hits = tables[0], -1
+    for table in tables:
+        hits = 0
+        for row in re.split(r"\n\|-+", table):
+            cells = _extract_row_cells(row)
+            if len(cells) >= min_cells and _match_province_cell(cells, norm_to_canonical)[0]:
+                hits += 1
+        if hits > best_hits:
+            best, best_hits = table, hits
+    return best
+
+
 def parse_provinces_from_wikitext(
     wikitext: str, canonical_provinces: list[str]
 ) -> dict[str, dict[str, Any]]:
     norm_to_canonical = _build_norm_map(canonical_provinces)
     results: dict[str, dict[str, Any]] = {}
 
-    first_table = wikitext.split("{|")[1].split("|}")[0] if "{|" in wikitext else wikitext
-    rows = re.split(r"\n\|-+", first_table)
+    data_table = _pick_data_table(wikitext, norm_to_canonical, 5)
+    rows = re.split(r"\n\|-+", data_table)
     for row in rows:
         cells = _extract_row_cells(row)
         if len(cells) < 5:
@@ -187,14 +227,21 @@ def parse_provinces_from_wikitext(
                     area_val = round(n, 2)
                     break
 
-        # After population: [density, % urban, HDI, GDP/cap]
+        # After population: [density, % urban, HDI, GDP/cap]. Parse by column position
+        # (blank cells keep their slot) and validate; leave unset if implausible.
         if pop_idx >= 0:
-            tail = nums[pop_idx + 1 :]
-            for idx_t, n in enumerate(tail):
-                if idx_t >= 1 and 1.0 <= n <= 100.0 and urban_val is None:
-                    urban_val = round(n, 1)
-                elif 0.3 <= n <= 0.99 and hdi_val is None:
-                    hdi_val = round(n, 3)
+            tail_vals = [
+                parse_number(c, vi_locale=False) for c in cells[prov_idx + 1 :]
+            ]
+            pop_cell_idx = next(
+                (i for i, v in enumerate(tail_vals) if v is not None and int(round(v)) == pop_val),
+                -1,
+            )
+            tail = tail_vals[pop_cell_idx + 1 :] if pop_cell_idx >= 0 else []
+            if len(tail) > 1 and tail[1] is not None and 1.0 <= tail[1] <= 100.0:
+                urban_val = round(tail[1], 1)
+            if len(tail) > 2 and tail[2] is not None and 0.3 <= tail[2] <= 0.99:
+                hdi_val = round(tail[2], 3)
 
         if area_val and area_val > 0:
             density_val = round(pop_val / area_val, 1)
@@ -218,8 +265,8 @@ def parse_grdp_from_wikitext(
     norm_to_canonical = _build_norm_map(canonical_provinces)
     results: dict[str, dict[str, float]] = {}
 
-    first_table = wikitext.split("{|")[1].split("|}")[0] if "{|" in wikitext else wikitext
-    rows = re.split(r"\n\|-+", first_table)
+    data_table = _pick_data_table(wikitext, norm_to_canonical, 4)
+    rows = re.split(r"\n\|-+", data_table)
     for row in rows:
         cells = _extract_row_cells(row)
         if len(cells) < 4:
@@ -237,6 +284,12 @@ def parse_grdp_from_wikitext(
         if len(nums) >= 2:
             grdp_vnd = round(nums[0], 1)
             grdp_usd = round(nums[1], 2)
+            # Cross-check VND/USD ratio (~21k-28k): fix a 1000x thousands-separator misread.
+            if grdp_usd > 0 and not 15_000 <= grdp_vnd / grdp_usd <= 35_000:
+                if 15_000 <= grdp_vnd / (grdp_usd / 1000) <= 35_000:
+                    grdp_usd = round(grdp_usd / 1000, 2)
+                else:
+                    continue
             if grdp_vnd > 0 and grdp_usd > 0:
                 results[matched_prov] = {
                     "grdp_billion_vnd": grdp_vnd,
@@ -295,7 +348,7 @@ def main() -> None:
     if OUT_PATH.exists() and not args.force:
         cached = json.loads(OUT_PATH.read_text(encoding="utf-8"))
         provs = cached.get("provinces", {})
-        if len(provs) == 63 and all("grdp_billion_usd" in v and "urban_rate_pct" in v for v in provs.values()):
+        if len(provs) == 63 and all(k in v for v in provs.values() for k in ("population", "area_km2", "grdp_billion_usd")):
             print(f"Using cached extended GSO stats for 63 provinces from {OUT_PATH}.")
             return
 

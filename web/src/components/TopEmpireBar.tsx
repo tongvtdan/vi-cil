@@ -103,6 +103,8 @@ function scoreProvinceMatch(p: ProvinceSummary, q: string): number {
 
   if (normProv === q || aliases.includes(q)) return 100;
   if (normProv.startsWith(q) || aliases.some((a) => a.startsWith(q))) return 85;
+  // Short queries (1-2 chars) only match by exact/prefix to avoid noisy substring hits.
+  if (q.length < 3) return 0;
   if (normProv.includes(q) || aliases.some((a) => a.includes(q))) return 70;
   if (p.mergedFrom?.some((m) => normalizeSearchText(m).startsWith(q))) return 60;
   if (p.mergedFrom?.some((m) => normalizeSearchText(m).includes(q))) return 50;

@@ -96,7 +96,6 @@ CENTRALLY_GOVERNED = {
     "Hải Phòng": 1.25,
     "Đà Nẵng": 1.25,
     "Cần Thơ": 1.20,
-    "Thừa Thiên Huế": 1.20,
 }
 
 PROVINCE_63_TO_34: dict[str, tuple[str, str]] = {

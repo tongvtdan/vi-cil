@@ -271,7 +271,12 @@ export function aggregateProvincesForAdminMode(
 
   // Re-rank all 34 provinces across 5 yields
   for (const k of YIELD_LIST) {
-    const sorted = [...merged].sort((a, b) => b.avgYields[k] - a.avgYields[k]);
+    const sorted = [...merged].sort(
+      (a, b) =>
+        b.avgYields[k] - a.avgYields[k] ||
+        b.maxYields[k] - a.maxYields[k] ||
+        a.province.localeCompare(b.province, 'vi'),
+    );
     sorted.forEach((p, idx) => {
       p.ranks[k] = idx + 1;
     });

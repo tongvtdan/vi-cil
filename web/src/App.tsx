@@ -535,27 +535,18 @@ export function App() {
   }, []);
 
   const handleToggleAdminMode = useCallback(() => {
-    setAdminMode((prev) => {
-      const next: AdminMode = prev === '34' ? '63' : '34';
-      try {
-        localStorage.setItem(ADMIN_MODE_STORAGE_KEY, next);
-      } catch {
-        // ignore storage failure
-      }
-      setSelectedProvince((p) => (p ? resolveProvinceNameForMode(p, next) : null));
-      setHomeProvince((hp) => {
-        if (!hp) return null;
-        const resolved = resolveProvinceNameForMode(hp, next);
-        try {
-          localStorage.setItem(HOME_PROVINCE_STORAGE_KEY, resolved);
-        } catch {
-          // ignore storage failure
-        }
-        return resolved;
-      });
-      return next;
-    });
-  }, []);
+    const next: AdminMode = adminMode === '34' ? '63' : '34';
+    setAdminMode(next);
+    setSelectedProvince((p) => (p ? resolveProvinceNameForMode(p, next) : null));
+    const resolvedHome = homeProvince ? resolveProvinceNameForMode(homeProvince, next) : null;
+    setHomeProvince(resolvedHome);
+    try {
+      localStorage.setItem(ADMIN_MODE_STORAGE_KEY, next);
+      if (resolvedHome) localStorage.setItem(HOME_PROVINCE_STORAGE_KEY, resolvedHome);
+    } catch {
+      // ignore storage failure
+    }
+  }, [adminMode, homeProvince]);
 
   const evaluateQuestAnswer = useCallback(
     (province: string, tile: HexTile | null, site: HistoricalSite | null = null) => {
@@ -826,8 +817,18 @@ export function App() {
         next.hexOpacity ?? (next.basemap && next.basemap !== 'dark' ? 0.55 : 1),
       );
       setAppMode(next.mode ?? 'analyst');
-      const nextAdmin: AdminMode = next.adminMode ?? '34';
+      let nextAdmin: AdminMode = next.adminMode ?? '34';
+      if (!next.adminMode) {
+        // Same fallback as initial load: hash omits `adm` for 34, so use saved preference.
+        try {
+          const saved = localStorage.getItem(ADMIN_MODE_STORAGE_KEY);
+          if (saved === '34' || saved === '63') nextAdmin = saved;
+        } catch {
+          // ignore storage failure
+        }
+      }
       setAdminMode(nextAdmin);
+      setHomeProvince((hp) => (hp ? resolveProvinceNameForMode(hp, nextAdmin) : null));
       setShowHistory(next.showHistory ?? false);
       setSelectedSite(null);
       setSelectedProvince(
