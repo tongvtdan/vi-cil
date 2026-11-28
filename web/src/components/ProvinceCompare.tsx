@@ -81,6 +81,7 @@ export function ProvinceCompare({
     }
     const elevByRegion = new Map<string, { sum: number; count: number }>();
     for (const t of tiles) {
+      if (t.archipelago) continue; // elev=0 offshore tiles would dilute the regional average
       const cur = elevByRegion.get(t.region) ?? { sum: 0, count: 0 };
       cur.sum += t.elev;
       cur.count += 1;

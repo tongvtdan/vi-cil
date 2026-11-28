@@ -348,7 +348,23 @@ export function buildFlightSuggestion(params: {
     preferredOriginIata,
   } = params;
 
-  const nearest = findNearestAirport(targetLat, targetLng);
+  let nearest = findNearestAirport(targetLat, targetLng);
+  // Archipelagos: use the documented mainland hub so the plan matches the note below.
+  const forcedIata = archipelago?.includes('Trường Sa')
+    ? 'CXR'
+    : archipelago?.includes('Hoàng Sa')
+      ? 'DAD'
+      : null;
+  const forced = forcedIata ? VIETNAM_AIRPORTS.find((a) => a.iata === forcedIata) : undefined;
+  if (forced) {
+    const bearingDeg = initialBearingDeg(forced.lat, forced.lng, targetLat, targetLng);
+    nearest = {
+      airport: forced,
+      distanceKm: Math.round(haversineKm(targetLat, targetLng, forced.lat, forced.lng)),
+      bearingDeg,
+      bearingVi: bearingToVietnamese(bearingDeg),
+    };
+  }
   const destination = nearest.airport;
 
   let archipelagoNote: string | undefined;

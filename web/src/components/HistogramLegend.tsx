@@ -75,9 +75,11 @@ export function HistogramLegend({
   }, [tiles, activeLayer, previewRange]);
 
   const highlandPct = useMemo(() => {
-    if (tiles.length === 0) return '0';
-    const hills = tiles.filter((t) => t.elev > 200).length;
-    return ((hills / tiles.length) * 100).toFixed(1);
+    // Share of mainland/island land tiles above 200 m; offshore archipelago tiles are excluded.
+    const land = tiles.filter((t) => !t.archipelago);
+    if (land.length === 0) return '0';
+    const hills = land.filter((t) => t.elev > 200).length;
+    return ((hills / land.length) * 100).toFixed(1);
   }, [tiles]);
 
   useEffect(() => {
@@ -279,12 +281,12 @@ export function HistogramLegend({
         {/* Quick National Stats */}
         <div className="grid grid-cols-2 gap-1.5 border-t border-[#d4af37]/20 pt-2 text-[10px]">
           <div className="rounded-md bg-[#0b1116]/70 px-2 py-1">
-            <span className="text-slate-400 block" title="SGK Địa lí tính cả đồi thấp & trung du (>50m) chiếm ~3/4 diện tích">
+            <span className="text-slate-400 block">
               {activeLayer === 'elevation' ? 'Địa hình > 200 m' : 'Tổng ô lục giác'}
             </span>
             <span className="font-semibold text-[#f3dca0] tabular-nums">
               {activeLayer === 'elevation'
-                ? `${highlandPct}% (SGK >50m ~3/4)`
+                ? `${highlandPct.replace('.', ',')}% ô đất liền`
                 : `${tiles.length.toLocaleString('vi-VN')} ô H3`}
             </span>
           </div>

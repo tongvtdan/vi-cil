@@ -194,10 +194,15 @@ export function TopEmpireBar({
     };
     const handleEscapeCapture = (e: KeyboardEvent) => {
       if (e.key === 'Escape') {
-        e.preventDefault();
-        e.stopImmediatePropagation();
+        // Only swallow Escape while focus is really inside the search box; otherwise
+        // let it reach App so it can close the inspector/modals.
+        const active = document.activeElement;
+        if (active && searchContainerRef.current?.contains(active)) {
+          e.preventDefault();
+          e.stopImmediatePropagation();
+          searchInputRef.current?.blur();
+        }
         setFocused(false);
-        searchInputRef.current?.blur();
       }
     };
     document.addEventListener('mousedown', handleOutside);
@@ -413,7 +418,7 @@ export function TopEmpireBar({
               onFocus={() => setFocused(true)}
               onBlur={(e) => {
                 const nextTarget = e.relatedTarget as Node | null;
-                if (nextTarget && !searchContainerRef.current?.contains(nextTarget)) {
+                if (!nextTarget || !searchContainerRef.current?.contains(nextTarget)) {
                   setFocused(false);
                 }
               }}

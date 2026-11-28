@@ -61,6 +61,8 @@ export function App() {
   const initialHash = useMemo(() => parseHashState(), []);
   const initialAdminMode = useMemo<AdminMode>(() => {
     if (initialHash.adminMode) return initialHash.adminMode;
+    // A hash without `adm` is a legacy shared link (34 was the default then).
+    if (typeof window !== 'undefined' && window.location.hash.length > 1) return '34';
     try {
       const saved = localStorage.getItem(ADMIN_MODE_STORAGE_KEY);
       if (saved === '34' || saved === '63') return saved;
@@ -686,6 +688,8 @@ export function App() {
       const targetProv =
         adminMode === '34' ? mapProvinceTo2025(site.province).province : site.province;
       setShowHistory(true);
+      // Keep the selected site visible: drop an era filter that would hide it.
+      setHistoryEra((prev) => (prev === 'all' || prev === site.era ? prev : 'all'));
       setSelectedSite(site);
       setSelectedTileH3(null);
       setSelectedProvince(targetProv);
@@ -717,7 +721,11 @@ export function App() {
         setHistoryEra(step.era);
       }
       if (step.highlightSiteId && HISTORICAL_SITE_MAP[step.highlightSiteId]) {
-        setSelectedSite(HISTORICAL_SITE_MAP[step.highlightSiteId]);
+        const site = HISTORICAL_SITE_MAP[step.highlightSiteId];
+        if (!step.era) {
+          setHistoryEra((prev) => (prev === 'all' || prev === site.era ? prev : 'all'));
+        }
+        setSelectedSite(site);
       } else {
         setSelectedSite(null);
       }
@@ -817,17 +825,13 @@ export function App() {
         next.hexOpacity ?? (next.basemap && next.basemap !== 'dark' ? 0.55 : 1),
       );
       setAppMode(next.mode ?? 'analyst');
-      let nextAdmin: AdminMode = next.adminMode ?? '34';
-      if (!next.adminMode) {
-        // Same fallback as initial load: hash omits `adm` for 34, so use saved preference.
-        try {
-          const saved = localStorage.getItem(ADMIN_MODE_STORAGE_KEY);
-          if (saved === '34' || saved === '63') nextAdmin = saved;
-        } catch {
-          // ignore storage failure
-        }
-      }
+      const nextAdmin: AdminMode = next.adminMode ?? '34';
       setAdminMode(nextAdmin);
+      try {
+        localStorage.setItem(ADMIN_MODE_STORAGE_KEY, nextAdmin);
+      } catch {
+        // ignore storage failure
+      }
       setHomeProvince((hp) => (hp ? resolveProvinceNameForMode(hp, nextAdmin) : null));
       setShowHistory(next.showHistory ?? false);
       setSelectedSite(null);

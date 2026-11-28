@@ -5,6 +5,7 @@ from __future__ import annotations
 
 import json
 import math
+import re
 import sys
 from pathlib import Path
 
@@ -29,12 +30,34 @@ EXPECTED_REGIONS_34 = {
 }
 
 
+def check_mapping_sync() -> None:
+    """The 63->34 mapping lives in both web/src/data/admin2025.ts and 03_build_hex_grid.py."""
+    ts = (ROOT_DIR / "web" / "src" / "data" / "admin2025.ts").read_text(encoding="utf-8")
+    py = (ROOT_DIR / "pipeline" / "03_build_hex_grid.py").read_text(encoding="utf-8")
+    ts_block = ts.split("PROVINCE_63_TO_34: Record<string, AdminMappingEntry> = {", 1)[1].split("\n};", 1)[0]
+    py_block = py.split("PROVINCE_63_TO_34: dict[str, tuple[str, str]] = {", 1)[1].split("\n}", 1)[0]
+    ts_map = dict(
+        (m[0], (m[1], m[2]))
+        for m in re.findall(r"'([^']+)':\s*\{\s*province34:\s*'([^']+)',\s*region34:\s*'([^']+)'", ts_block)
+    )
+    py_map = dict(
+        (m[0], (m[1], m[2]))
+        for m in re.findall(r'"([^"]+)":\s*\("([^"]+)",\s*"([^"]+)"\)', py_block)
+    )
+    if not ts_map or not py_map:
+        fail("Could not parse PROVINCE_63_TO_34 from admin2025.ts or 03_build_hex_grid.py")
+    if ts_map != py_map:
+        diff = sorted(k for k in set(ts_map) | set(py_map) if ts_map.get(k) != py_map.get(k))
+        fail(f"PROVINCE_63_TO_34 differs between admin2025.ts and 03_build_hex_grid.py: {diff}")
+
+
 def fail(msg: str) -> None:
     print(f"[FAIL] {msg}")
     sys.exit(1)
 
 
 def main() -> None:
+    check_mapping_sync()
     if not HEX_PATH.exists():
         fail(f"Missing {HEX_PATH}")
     if not SUMMARY_PATH.exists():

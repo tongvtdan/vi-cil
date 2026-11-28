@@ -39,14 +39,20 @@ export function buildDiscoveryQuests(
   const ntEnergyRank = energyLeader?.ranks.energy;
   const ntEnergyScore = energyLeader ? fmtScore(energyLeader.avgYields.energy) : null;
 
-  // Central Vietnam Trade leader: Khánh Hòa / TP. Huế in 34-mode, Đà Nẵng in 63-mode
+  // Central Vietnam trade leaders, derived from data: best trade ranks among Trung Bộ provinces
+  // (top 2 in 34-mode, top 1 in 63-mode).
+  const centralTradeRanked = Object.values(provinceMap)
+    .filter((p) => p.region.includes('Trung Bộ'))
+    .sort((x, y) => x.ranks.trade - y.ranks.trade);
+  const centralTradeLeaders = centralTradeRanked.slice(0, adminMode === '34' ? 2 : 1);
   const centralTradeTargets =
-    adminMode === '34' ? ['Khánh Hòa', 'TP. Huế'] : ['Đà Nẵng'];
-  // Derive the actual leader (best trade rank) among the accepted targets from data.
-  const centralTradeLead = centralTradeTargets
-    .map((name) => provinceMap[name])
-    .filter((p): p is ProvinceSummary => Boolean(p))
-    .sort((a, b) => a.ranks.trade - b.ranks.trade)[0];
+    centralTradeLeaders.length > 0
+      ? centralTradeLeaders.map((p) => p.province)
+      : adminMode === '34'
+        ? ['Khánh Hòa', 'TP. Huế']
+        : ['Đà Nẵng'];
+  const centralTradeNames = centralTradeTargets.join(' và ');
+  const centralTradeLead = centralTradeLeaders[0];
   const centralTradeRank = centralTradeLead?.ranks.trade;
   const centralTradeScore = centralTradeLead ? fmtScore(centralTradeLead.avgYields.trade) : null;
 
@@ -68,9 +74,29 @@ export function buildDiscoveryQuests(
       ? `${top3PopReal[0].province} (#1: ${formatPopulationVi(top3PopReal[0].stats!.population)}, ${top3PopReal[0].stats!.popSharePct}% VN), ${top3PopReal[1].province} (#2: ${formatPopulationVi(top3PopReal[1].stats!.population)}, ${top3PopReal[1].stats!.popSharePct}% VN) và ${top3PopReal[2].province} (#3: ${formatPopulationVi(top3PopReal[2].stats!.population)}, ${top3PopReal[2].stats!.popSharePct}% VN) dẫn đầu cả nước về quy mô dân số thực tế.`
       : 'TP. Hồ Chí Minh, Hà Nội và các đô thị/tỉnh đông dân nhất dẫn đầu bảng xếp hạng quy mô dân số thực tế cả nước.';
 
-  const laiChauElev = provinceMap['Lai Châu']?.avgElev ?? 988;
-  const dienBienElev = provinceMap['Điện Biên']?.avgElev ?? 898;
-  const lamDongElev = provinceMap['Lâm Đồng']?.avgElev ?? 918;
+  // Highest average elevation in the northern mountains, ranked nationally from data.
+  const elevRanked = Object.values(provinceMap)
+    .filter((p) => (p.avgElev ?? 0) > 0)
+    .sort((x, y) => (y.avgElev ?? 0) - (x.avgElev ?? 0));
+  const elevRankOf = (name: string) => {
+    const i = elevRanked.findIndex((p) => p.province === name);
+    return i >= 0 ? i + 1 : null;
+  };
+  const northwestElevLeaders = elevRanked
+    .filter((p) => p.region === 'Trung du và miền núi phía Bắc')
+    .slice(0, 2);
+  const elevTargets =
+    northwestElevLeaders.length === 2
+      ? northwestElevLeaders.map((p) => p.province)
+      : ['Lai Châu', 'Điện Biên'];
+  const elevLabel = (p: ProvinceSummary) => {
+    const rank = elevRankOf(p.province);
+    return `${p.province} (${p.avgElev} m TB${rank ? `, #${rank} cả nước` : ''})`;
+  };
+  const elevLeadersText =
+    northwestElevLeaders.length === 2
+      ? `${elevLabel(northwestElevLeaders[0])} và ${elevLabel(northwestElevLeaders[1])}`
+      : elevTargets.join(' và ');
 
   return [
     // ===== TIỂU HỌC (Lớp 4–5) =====
@@ -185,17 +211,12 @@ export function buildDiscoveryQuests(
       prompt:
         'Bật lớp Độ cao và tìm một trong hai tỉnh có độ cao địa hình trung bình cao nhất vùng núi Tây Bắc.',
       layer: 'elevation',
-      targetProvinces: ['Lai Châu', 'Điện Biên'],
+      targetProvinces: elevTargets,
       gradeBand: 'middle',
       curriculumTag: 'Địa lí 8 · Địa hình Việt Nam',
       hint:
-        adminMode === '34'
-          ? 'Chọn nút "Độ cao" ở thanh dưới cùng, mở Top 10 để xem 2 tỉnh dẫn đầu độ cao trung bình (m) ở cực Tây Bắc.'
-          : 'Chọn nút "Độ cao" ở thanh dưới cùng, mở Top 10 và tìm Lai Châu (#1) hoặc Điện Biên (#2 vùng Tây Bắc) ở cực Tây Bắc.',
-      takeaway:
-        adminMode === '34'
-          ? `Lai Châu (${laiChauElev} m TB) và Điện Biên (${dienBienElev} m TB) dẫn đầu cả nước về độ cao địa hình trung bình nhờ các dãy núi cao đồ sộ vùng Tây Bắc và dãy Hoàng Liên Sơn.`
-          : `Lai Châu (${laiChauElev} m TB, #1 cả nước) và Điện Biên (${dienBienElev} m TB, #3 sau cao nguyên Lâm Đồng ${lamDongElev} m) sở hữu địa hình núi cao hiểm trở bậc nhất vùng Tây Bắc và dãy Hoàng Liên Sơn.`,
+        'Chọn nút "Độ cao" ở thanh dưới cùng, mở Top 10 để xem 2 tỉnh dẫn đầu độ cao trung bình (m) ở vùng núi phía Bắc.',
+      takeaway: `${elevLeadersText} dẫn đầu vùng núi phía Bắc về độ cao địa hình trung bình nhờ các dãy núi cao đồ sộ vùng Tây Bắc và dãy Hoàng Liên Sơn.`,
       quiz: {
         question: 'Vì sao khí hậu vùng núi Tây Bắc có đai cận nhiệt và ôn đới trên núi?',
         options: [
@@ -268,14 +289,8 @@ export function buildDiscoveryQuests(
       targetProvinces: centralTradeTargets,
       gradeBand: 'middle',
       curriculumTag: 'Địa lí 9 · Kinh tế biển',
-      hint:
-        adminMode === '34'
-          ? `Bật lớp Giao thương, mở Top 10 để xem 2 địa phương miền Trung dẫn đầu khu vực${centralTradeScore ? ` (đạt ${centralTradeScore} điểm)` : ''}.`
-          : `Bật lớp Giao thương và tìm thành phố cảng có sân bay quốc tế ở trung tâm dải đất miền Trung${centralTradeScore ? ` (${centralTradeScore} điểm)` : ''}.`,
-      takeaway:
-        adminMode === '34'
-          ? `Khánh Hòa và TP. Huế dẫn đầu khu vực miền Trung về chỉ số Giao thương (${centralTradeScore ?? '44,5'} điểm) nhờ sở hữu cảng biển nước sâu (Cam Ranh, Chân Mây), sân bay quốc tế và trục cao tốc – đường sắt Bắc Nam.`
-          : `Đà Nẵng xếp #${centralTradeRank ?? 2} toàn quốc về Giao thương${centralTradeScore ? ` (${centralTradeScore} điểm)` : ''} nhờ cảng nước sâu Tiên Sa, sân bay quốc tế Đà Nẵng và vị trí cửa ngõ hành lang kinh tế Đông–Tây.`,
+      hint: `Bật lớp Giao thương, mở Top 10 để xem ${centralTradeTargets.length > 1 ? `${centralTradeTargets.length} địa phương` : 'địa phương'} miền Trung dẫn đầu khu vực${centralTradeScore ? ` (cao nhất đạt ${centralTradeScore} điểm)` : ''}.`,
+      takeaway: `${centralTradeNames} dẫn đầu khu vực miền Trung về chỉ số Giao thương${centralTradeScore ? ` (cao nhất ${centralTradeScore} điểm${centralTradeRank ? `, #${centralTradeRank} toàn quốc` : ''})` : ''} nhờ cảng biển nước sâu, sân bay quốc tế và trục cao tốc – đường sắt Bắc Nam.`,
     },
     {
       id: 'red-river-pop',

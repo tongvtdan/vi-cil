@@ -652,9 +652,8 @@ export function writeHashState(state: {
   if (state.showHistory) {
     params.set('hist', '1');
   }
-  if (state.adminMode === '63') {
-    params.set('adm', '63');
-  }
+  // Always written so shared links never depend on the recipient's saved preference.
+  params.set('adm', state.adminMode);
   const nextHash = `#${params.toString()}`;
   if (window.location.hash !== nextHash) {
     window.history.replaceState(null, '', nextHash);

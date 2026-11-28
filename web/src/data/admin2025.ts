@@ -147,6 +147,8 @@ export function transformTilesForAdminMode(tiles: HexTile[], mode: AdminMode): H
 function computeAvgElevByProvince(tiles: HexTile[]): Record<string, number> {
   const sums = new Map<string, { sum: number; count: number }>();
   for (const t of tiles) {
+    // Archipelago tiles (Hoàng Sa, Trường Sa) have elev=0 and would dilute the mainland average.
+    if (t.archipelago) continue;
     const cur = sums.get(t.province) ?? { sum: 0, count: 0 };
     cur.sum += t.elev;
     cur.count += 1;
