@@ -425,7 +425,7 @@ export function TileInspector({
             Điểm theo từng chỉ số (0–100) {provinceSummary ? '· Thứ hạng cả nước' : ''}
           </p>
           <p className="text-[10px] text-slate-400 mb-2">
-            Điểm 0–100 tính cho từng khu vực nhỏ (~36 km²) để tô màu bản đồ; đây không phải tổng dân số.
+            Điểm càng gần 100 thì chỉ số càng nổi bật so với cả nước. ▲▼ là chênh lệch so với mức trung bình cả nước. Đây là điểm tương đối để tô màu bản đồ, không phải số liệu tuyệt đối.
           </p>
           <div className="grid grid-cols-5 gap-1.5">
             {YIELD_KEYS.map((key: YieldKey) => {
@@ -448,6 +448,7 @@ export function TileInspector({
                     {val}
                   </div>
                   <div
+                    title="So với mức trung bình cả nước"
                     className={`text-[9px] tabular-nums ${
                       delta >= 0 ? 'text-emerald-400' : 'text-rose-400'
                     }`}
@@ -456,7 +457,7 @@ export function TileInspector({
                   </div>
                   {rank !== undefined && (
                     <div className="text-[9px] text-slate-400 mt-0.5">
-                      #{rank}/{totalProvinces}
+                      hạng {rank}/{totalProvinces}
                     </div>
                   )}
                 </div>

@@ -44,6 +44,7 @@ import { TileInspector } from './components/TileInspector';
 import { Leaderboard } from './components/Leaderboard';
 import { HistogramLegend } from './components/HistogramLegend';
 import { QuestPanel, type QuestFeedback } from './components/QuestPanel';
+import { WelcomeModal } from './components/WelcomeModal';
 
 const ProvinceCompare = lazy(() =>
   import('./components/ProvinceCompare').then((m) => ({ default: m.ProvinceCompare })),
@@ -53,6 +54,7 @@ const AlmanacModal = lazy(() =>
 );
 
 const MODE_STORAGE_KEY = 'vi-cil-mode';
+const WELCOME_STORAGE_KEY = 'vi-cil-welcome-seen';
 const ADMIN_MODE_STORAGE_KEY = 'vi-cil-admin-mode';
 const QUESTS_STORAGE_KEY = 'vi-cil-quests-v1';
 const HOME_PROVINCE_STORAGE_KEY = 'vi-cil-home-province';
@@ -138,8 +140,23 @@ export function App() {
     } catch {
       // ignore storage failure
     }
-    return 'analyst';
+    return 'explorer';
   });
+  const [welcomeOpen, setWelcomeOpen] = useState<boolean>(() => {
+    try {
+      return localStorage.getItem(WELCOME_STORAGE_KEY) !== '1';
+    } catch {
+      return false;
+    }
+  });
+  const handleCloseWelcome = useCallback(() => {
+    setWelcomeOpen(false);
+    try {
+      localStorage.setItem(WELCOME_STORAGE_KEY, '1');
+    } catch {
+      // ignore storage failure
+    }
+  }, []);
   const [questPanelOpen, setQuestPanelOpen] = useState<boolean>(false);
   const [activeQuestId, setActiveQuestId] = useState<string>('primary-den-hung');
   const [completedQuests, setCompletedQuests] = useState<string[]>(() => {
@@ -824,7 +841,7 @@ export function App() {
       setHexOpacity(
         next.hexOpacity ?? (next.basemap && next.basemap !== 'dark' ? 0.55 : 1),
       );
-      setAppMode(next.mode ?? 'analyst');
+      setAppMode(next.mode ?? 'explorer');
       const nextAdmin: AdminMode = next.adminMode ?? '34';
       setAdminMode(nextAdmin);
       try {
@@ -1163,6 +1180,7 @@ export function App() {
           />
         )}
       </Suspense>
+      <WelcomeModal open={welcomeOpen} onClose={handleCloseWelcome} />
     </main>
   );
 }

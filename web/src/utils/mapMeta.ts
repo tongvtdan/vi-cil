@@ -646,9 +646,8 @@ export function writeHashState(state: {
     params.set('bm', state.basemap);
     params.set('ho', String(hoPct));
   }
-  if (state.mode === 'explorer') {
-    params.set('m', 'explorer');
-  }
+  // Explorer (student) is the default; always write the mode so shared links are explicit.
+  params.set('m', state.mode);
   if (state.showHistory) {
     params.set('hist', '1');
   }

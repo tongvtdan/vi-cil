@@ -595,7 +595,7 @@ export function TopEmpireBar({
             }`}
           >
             <Trophy className="h-3.5 w-3.5 text-[#d4af37] shrink-0" />
-            <span className="hidden md:inline">Top 10</span>
+            <span className="hidden md:inline">Xếp hạng</span>
           </button>
 
           {/* Admin Mode Switcher: 34 tỉnh (2025) vs 63 tỉnh (trước 2025) */}
@@ -604,8 +604,8 @@ export function TopEmpireBar({
             onClick={onToggleAdminMode}
             title={
               adminMode === '34'
-                ? 'Đang dùng bản đồ 34 tỉnh/thành (NQ 202/2025 & TT 17/2025) — Bấm để đối chiếu 63 tỉnh'
-                : 'Đang dùng bản đồ 63 tỉnh/thành (trước 2025) — Bấm để chuyển sang 34 tỉnh mới'
+                ? 'Đang xem 34 tỉnh/thành (sau sáp nhập năm 2025). Bấm để xem 63 tỉnh (trước 2025)'
+                : 'Đang xem 63 tỉnh/thành (trước năm 2025). Bấm để xem 34 tỉnh (sau sáp nhập)'
             }
             className={`inline-flex h-7 items-center gap-1 rounded border px-1.5 sm:px-2 text-[11px] font-semibold whitespace-nowrap transition-colors cursor-pointer shrink-0 ${
               adminMode === '34'
@@ -632,7 +632,7 @@ export function TopEmpireBar({
             }`}
           >
             <GraduationCap className="h-3.5 w-3.5 text-[#d4af37] shrink-0" />
-            <span className="hidden xl:inline">
+            <span className="hidden lg:inline">
               {appMode === 'explorer' ? 'Học sinh' : 'Chuyên sâu'}
             </span>
           </button>
@@ -650,7 +650,7 @@ export function TopEmpireBar({
             }`}
           >
             <Award className="h-3.5 w-3.5 text-[#d4af37] shrink-0" />
-            <span className="hidden xl:inline">Nhiệm vụ</span>
+            <span className="hidden lg:inline">Nhiệm vụ</span>
             <span className="hidden md:inline rounded bg-[#0a1017]/90 px-1 text-[10px] text-[#f3dca0] tabular-nums">
               {completedQuestsCount}/{totalQuestsCount}
             </span>
@@ -662,20 +662,21 @@ export function TopEmpireBar({
             onClick={onOpenCompare}
             title="So sánh 2 Tỉnh/Thành"
             aria-label="So sánh 2 Tỉnh/Thành"
-            className="inline-flex h-7 w-7 items-center justify-center rounded border border-[#7a6439] bg-[#17212d] text-[#f3dca0] hover:border-[#d4af37] cursor-pointer shrink-0"
+            className="inline-flex h-7 min-w-7 items-center justify-center gap-1 px-1.5 rounded border border-[#7a6439] bg-[#17212d] text-[#f3dca0] hover:border-[#d4af37] cursor-pointer shrink-0"
           >
             <Scale className="h-3.5 w-3.5 text-[#d4af37]" />
+            <span className="hidden lg:inline text-[11px] font-medium">So sánh</span>
           </button>
 
           {/* Almanac */}
           <button
             type="button"
             onClick={onOpenAlmanac}
-            title="Cẩm nang Địa lý (Almanac)"
+            title="Cẩm nang Địa lý: tra cứu vùng miền và cách tính điểm"
             className="inline-flex h-7 items-center gap-1 rounded border border-[#7a6439] bg-[#17212d] px-1.5 sm:px-2 text-[11px] font-medium whitespace-nowrap text-[#f3dca0] hover:border-[#d4af37] cursor-pointer shrink-0"
           >
             <BookOpen className="h-3.5 w-3.5 text-[#d4af37] shrink-0" />
-            <span className="hidden xl:inline">Cẩm nang</span>
+            <span className="hidden lg:inline">Cẩm nang</span>
           </button>
 
           {/* Share URL */}
