@@ -116,7 +116,7 @@ export function BasemapSwitcher({
           {/* Section 2: Hex Grid Opacity */}
           <div className="border-t border-[#d4af37]/25 pt-2.5">
             <p className="text-[10px] font-semibold uppercase tracking-wider text-[#f3dca0] mb-1.5">
-              Lớp lưới lục giác H3
+              Lưới ô lục giác
             </p>
             <div className="grid grid-cols-3 gap-1.5">
               {HEX_OPACITY_PRESETS.map((preset) => {

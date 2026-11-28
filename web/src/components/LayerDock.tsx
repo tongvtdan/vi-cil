@@ -238,7 +238,7 @@ export function LayerDock({
           type="button"
           onClick={onToggleInfra}
           aria-pressed={showInfra}
-          title="Bật/tắt đường cao tốc & huy hiệu hạ tầng OSM"
+          title="Bật/tắt đường cao tốc & biểu tượng hạ tầng"
           className={`inline-flex items-center gap-1.5 rounded border px-2 py-1 text-[11px] font-medium whitespace-nowrap transition-colors cursor-pointer ${
             showInfra
               ? 'border-[#9c8048] bg-[#1d2836] text-[#f3dca0]'

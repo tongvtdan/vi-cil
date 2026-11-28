@@ -25,9 +25,9 @@ export interface BasemapOption {
 export const BASEMAP_OPTIONS: BasemapOption[] = [
   {
     key: 'dark',
-    label: 'Civilization (usaciv)',
-    shortLabel: 'Civilization',
-    description: 'Đại dương xanh thẳm, thềm lục địa H3 & địa hình 2.5D',
+    label: 'Bản đồ trò chơi',
+    shortLabel: 'Trò chơi',
+    description: 'Đại dương xanh thẳm, thềm lục địa & địa hình nổi 2.5D',
     bgColor: '#122b44',
     swatchStyle: 'linear-gradient(135deg, #122b44 0%, #2d729c 38%, #6d9c49 72%, #d4af37 100%)',
   },

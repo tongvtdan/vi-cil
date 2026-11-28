@@ -53,7 +53,7 @@ export const STORY_TOURS: StoryTour[] = [
         era: 'ancient',
         highlightSiteId: 'oc-eo',
         narration:
-          'Di chuyển vào phía Nam, châu thổ sông Cửu Long (sông Tiền – sông Hậu) có địa hình cực kỳ bằng phẳng (nhiều ô H3 chỉ cao 1–4 m). Từ dấu tích cảng thị Óc Eo cổ đến công cuộc khẩn hoang thời chúa Nguyễn, nơi đây trở thành vùng sản xuất lương thực lớn nhất Việt Nam.',
+          'Di chuyển vào phía Nam, châu thổ sông Cửu Long (sông Tiền – sông Hậu) có địa hình cực kỳ bằng phẳng (nhiều ô bản đồ chỉ cao 1–4 m). Từ dấu tích cảng thị Óc Eo cổ đến công cuộc khẩn hoang thời chúa Nguyễn, nơi đây trở thành vùng sản xuất lương thực lớn nhất Việt Nam.',
         takeaway:
           'Khác với vùng đê kín sông Hồng, ĐBSCL phát triển hệ thống kênh rạch hở giúp thoát lũ, thau chua rửa mặn và giao thông thủy.',
       },

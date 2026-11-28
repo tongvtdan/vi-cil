@@ -550,7 +550,7 @@ export function TopEmpireBar({
 
                     {results.feats.length > 0 && (
                       <p className="px-2 pt-1.5 pb-0.5 text-[10px] font-semibold uppercase tracking-wider text-sky-400/90">
-                        Hạ tầng &amp; Địa danh OSM
+                        Hạ tầng &amp; Địa danh
                       </p>
                     )}
                     {results.feats.map((f, i) => {

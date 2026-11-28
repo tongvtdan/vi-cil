@@ -215,7 +215,7 @@ export function AlmanacModal({
                         </div>
                       )}
                       <div className="flex items-center justify-between pt-1 text-[10px] text-slate-400">
-                        <span>{r.hexCount.toLocaleString('vi-VN')} ô H3</span>
+                        <span>{r.hexCount.toLocaleString('vi-VN')} ô bản đồ</span>
                         <span style={{ color: LAYER_META[r.topYield].accent }}>
                           Nổi trội: {LAYER_META[r.topYield].shortLabel}
                         </span>
@@ -233,8 +233,8 @@ export function AlmanacModal({
                 <p className="text-[11px] leading-relaxed text-slate-200">
                   Mọi bản đồ trong Vietnam Civ đều bao phủ đầy đủ hai quần đảo{' '}
                   <strong>Hoàng Sa (16.5°N, 112.0°E — TP. Đà Nẵng)</strong> và{' '}
-                  <strong>Trường Sa (10.0°N, 114.5°E — tỉnh Khánh Hòa)</strong> với lưới lục giác
-                  H3 và nhãn chủ quyền tiếng Việt rõ ràng.
+                  <strong>Trường Sa (10.0°N, 114.5°E — tỉnh Khánh Hòa)</strong> với lưới ô lục giác
+                  và nhãn chủ quyền tiếng Việt rõ ràng.
                 </p>
               </div>
             </>
@@ -389,18 +389,18 @@ export function AlmanacModal({
           {tab === 'methodology' && (
             <div className="space-y-3 text-xs text-slate-200">
               <div className="rounded-lg border border-slate-700/80 bg-[#1a242d]/80 p-3 space-y-1.5">
-                <h3 className="font-bold text-[#f6e3a1]">1. Lưới lục giác Uber H3 (Resolution 6)</h3>
+                <h3 className="font-bold text-[#f6e3a1]">1. Bản đồ chia thành các ô lục giác</h3>
                 <p className="text-[11px] leading-relaxed text-slate-300">
                   Lãnh thổ Việt Nam (đất liền, các đảo lớn như Phú Quốc, Côn Đảo, Cát Bà, Lý Sơn và
                   hai quần đảo Hoàng Sa, Trường Sa) được chia thành{' '}
                   <strong>{totalTiles.toLocaleString('vi-VN')}</strong> ô lục giác đều, mỗi ô có
-                  diện tích trung bình ~36,1 km², hỗ trợ chuyển đổi linh hoạt giữa{' '}
+                  diện tích khoảng 36 km², hỗ trợ chuyển đổi linh hoạt giữa{' '}
                   <strong>34 tỉnh/thành (NQ 202/2025 &amp; TT 17/2025)</strong> và{' '}
                   <strong>63 tỉnh/thành (trước 2025)</strong>.
                 </p>
               </div>
               <div className="rounded-lg border border-slate-700/80 bg-[#1a242d]/80 p-3 space-y-1.5">
-                <h3 className="font-bold text-[#f6e3a1]">2. Dữ liệu hạ tầng mở OpenStreetMap, SRTM DEM &amp; GSO</h3>
+                <h3 className="font-bold text-[#f6e3a1]">2. Nguồn dữ liệu: OpenStreetMap, SRTM (độ cao) &amp; Tổng cục Thống kê</h3>
                 <p className="text-[11px] leading-relaxed text-slate-300">
                   Pipeline Python truy vấn Overpass API để lập chỉ mục{' '}
                   <strong>{totalFeatures.toLocaleString('vi-VN')}</strong> công trình thực tế (khu

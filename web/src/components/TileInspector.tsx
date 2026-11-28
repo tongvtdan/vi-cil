@@ -321,7 +321,7 @@ export function TileInspector({
                   {formatPopulationVi(provinceSummary.stats.population)}
                 </span>
                 <span className="block text-[10px] text-slate-300 tabular-nums mt-0.5">
-                  {provinceSummary.stats.popSharePct}% cả nước · #{provinceSummary.stats.popRank}/{totalProvinces}
+                  {provinceSummary.stats.popSharePct}% cả nước · hạng {provinceSummary.stats.popRank}/{totalProvinces}
                 </span>
               </div>
 
@@ -331,7 +331,7 @@ export function TileInspector({
                   {formatAreaVi(provinceSummary.stats.areaKm2)}
                 </span>
                 <span className="block text-[10px] text-slate-300 tabular-nums mt-0.5">
-                  {provinceSummary.stats.areaSharePct}% cả nước · #{provinceSummary.stats.areaRank}/{totalProvinces}
+                  {provinceSummary.stats.areaSharePct}% cả nước · hạng {provinceSummary.stats.areaRank}/{totalProvinces}
                 </span>
               </div>
 
@@ -353,15 +353,15 @@ export function TileInspector({
 
               {provinceSummary.stats.grdpPerCapitaUsd !== undefined && (
                 <div className="rounded-md border border-slate-700/70 bg-[#0b1116]/75 px-2.5 py-1.5">
-                  <span className="text-[10px] text-slate-400 block">GRDP / người</span>
+                  <span className="text-[10px] text-slate-400 block">Thu nhập bình quân (GRDP/người)</span>
                   <span className="font-semibold text-[#f6e3a1] tabular-nums">
                     ${provinceSummary.stats.grdpPerCapitaUsd.toLocaleString('en-US')}/năm
                   </span>
                   {provinceSummary.stats.grdpSharePct !== undefined && (
                     <span className="block text-[10px] text-slate-400 tabular-nums">
-                      Chiếm {provinceSummary.stats.grdpSharePct}% GRDP VN
+                      Chiếm {provinceSummary.stats.grdpSharePct}% tổng GRDP cả nước
                       {provinceSummary.stats.grdpPerCapitaRank
-                        ? ` · #${provinceSummary.stats.grdpPerCapitaRank}`
+                        ? ` · hạng ${provinceSummary.stats.grdpPerCapitaRank}`
                         : ''}
                     </span>
                   )}
@@ -392,21 +392,20 @@ export function TileInspector({
                 </span>
               </div>
               <div className="rounded-lg border border-slate-700/70 bg-[#1a242d] px-2.5 py-2">
-                <span className="text-[10px] uppercase text-slate-400 block">Độ cao & H3</span>
+                <span className="text-[10px] uppercase text-slate-400 block">Độ cao</span>
                 <span className="inline-flex items-center gap-1 font-medium text-slate-100">
                   <Mountain className="h-3 w-3 text-[#d4af37]" />
                   {tile.elev} m
                 </span>
-                <span className="block text-[10px] text-slate-400 font-mono truncate">{tile.h3}</span>
               </div>
             </>
           ) : (
             provinceSummary && (
               <>
                 <div className="rounded-lg border border-slate-700/70 bg-[#1a242d] px-2.5 py-2">
-                  <span className="text-[10px] uppercase text-slate-400 block">Số ô bản đồ H3</span>
+                  <span className="text-[10px] uppercase text-slate-400 block">Phạm vi trên bản đồ</span>
                   <span className="font-medium text-slate-100">
-                    {provinceSummary.hexCount} ô (~36 km²/ô)
+                    khoảng {(provinceSummary.hexCount * 36).toLocaleString('vi-VN')} km²
                   </span>
                 </div>
                 <div className="rounded-lg border border-slate-700/70 bg-[#1a242d] px-2.5 py-2">
@@ -423,10 +422,10 @@ export function TileInspector({
         {/* 5-Column Civ Yield Grid with National Rank */}
         <div>
           <p className="text-[10px] uppercase tracking-wider text-slate-400 mb-0.5">
-            Chỉ số Bản đồ nhiệt (0–100) {provinceSummary ? '· Thứ hạng mật độ/ô H3' : ''}
+            Điểm theo từng chỉ số (0–100) {provinceSummary ? '· Thứ hạng cả nước' : ''}
           </p>
           <p className="text-[10px] text-slate-400 mb-2">
-            Thang chuẩn hóa 0–100 theo từng ô ~36 km² để tô màu bản đồ, không phải tổng dân số.
+            Điểm 0–100 tính cho từng khu vực nhỏ (~36 km²) để tô màu bản đồ; đây không phải tổng dân số.
           </p>
           <div className="grid grid-cols-5 gap-1.5">
             {YIELD_KEYS.map((key: YieldKey) => {
@@ -512,7 +511,7 @@ export function TileInspector({
           </div>
         )}
 
-        {/* Real OSM Features in Tile */}
+        {/* Real infrastructure features in tile */}
         {tile && (
           <div>
             <p className="text-[10px] uppercase tracking-wider text-slate-400 mb-1.5">

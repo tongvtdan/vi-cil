@@ -352,7 +352,7 @@ export function ProvinceCompare({
                         </>
                       ) : (
                         <>
-                          Quy mô: <strong>{prov.hexCount}</strong> ô H3 (~
+                          Quy mô: <strong>{prov.hexCount}</strong> ô bản đồ (~
                           {(prov.hexCount * 36).toLocaleString('vi-VN')} km²) · Cao TB:{' '}
                           <strong>{prov.avgElev ?? 0} m</strong>
                         </>
@@ -395,7 +395,7 @@ export function ProvinceCompare({
                       provB.stats.grdpPerCapitaUsd !== undefined
                         ? [
                             {
-                              label: 'GRDP / người (năm)',
+                              label: 'Thu nhập bình quân – GRDP/người (năm)',
                               aVal: provA.stats.grdpPerCapitaUsd,
                               bVal: provB.stats.grdpPerCapitaUsd,
                               aText: `$${provA.stats.grdpPerCapitaUsd.toLocaleString('en-US')}`,
@@ -455,7 +455,7 @@ export function ProvinceCompare({
               {/* 5 Yield Bars Comparison */}
               <div className="space-y-3 rounded-lg border border-slate-800 bg-[#0b1116]/65 p-3">
                 <p className="text-[10px] uppercase tracking-wider text-slate-400">
-                  So sánh Chỉ số Bản đồ nhiệt (0–100 / ô H3)
+                  So sánh điểm các chỉ số (0–100)
                 </p>
                 {YIELD_KEYS.map((key: YieldKey) => {
                   const meta = LAYER_META[key];
@@ -620,7 +620,7 @@ export function ProvinceCompare({
                       <div className="text-xs font-bold text-[#f6e3a1]">{reg.region}</div>
                       <div className="text-[11px] text-slate-300">
                         <strong>{reg.provinceCount}</strong> tỉnh/thành ·{' '}
-                        <strong>{reg.hexCount.toLocaleString('vi-VN')}</strong> ô H3
+                        <strong>{reg.hexCount.toLocaleString('vi-VN')}</strong> ô bản đồ
                       </div>
                       {reg.population !== undefined && reg.areaKm2 !== undefined && (
                         <div className="text-[11px] text-slate-200 space-y-0.5">

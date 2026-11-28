@@ -883,7 +883,7 @@ export function App() {
           <h1 className="font-display text-2xl font-bold tracking-wider text-[#f3dca0] mb-2">
             VIETNAM CIV
           </h1>
-          <p className="text-xs text-slate-300">Đang nạp 8.510 ô lục giác H3 & hạ tầng Việt Nam...</p>
+          <p className="text-xs text-slate-300">Đang nạp bản đồ và dữ liệu hạ tầng Việt Nam...</p>
         </div>
       </div>
     );

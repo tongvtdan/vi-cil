@@ -287,7 +287,7 @@ export function HistogramLegend({
             <span className="font-semibold text-[#f3dca0] tabular-nums">
               {activeLayer === 'elevation'
                 ? `${highlandPct.replace('.', ',')}% ô đất liền`
-                : `${tiles.length.toLocaleString('vi-VN')} ô H3`}
+                : `${tiles.length.toLocaleString('vi-VN')} ô bản đồ`}
             </span>
           </div>
           <div className="rounded-md bg-[#0b1116]/70 px-2 py-1">
