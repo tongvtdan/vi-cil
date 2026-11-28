@@ -154,3 +154,42 @@ export interface InfraPathsData {
   highways: [number, number][][];
   railways: [number, number][][];
 }
+
+export interface VietnamAirport {
+  iata: string;
+  icao: string;
+  name: string;
+  shortName: string;
+  province63: string;
+  lat: number;
+  lng: number;
+  international: boolean;
+  isHub?: boolean;
+}
+
+export interface FlightRouteLeg {
+  origin: VietnamAirport;
+  destination: VietnamAirport;
+  distanceKm: number;
+  estimatedMinutes: number;
+  bearingDeg: number;
+  bearingVi: string;
+  isHomeOrigin?: boolean;
+}
+
+export interface FlightRoutePlan {
+  targetName: string;
+  targetProvince: string;
+  targetLat: number;
+  targetLng: number;
+  archipelago?: string;
+  archipelagoNote?: string;
+  destination: VietnamAirport;
+  lastMileKm: number;
+  lastMileBearingDeg: number;
+  lastMileBearingVi: string;
+  origin: VietnamAirport;
+  primaryRoute: FlightRouteLeg;
+  alternativeRoutes: FlightRouteLeg[];
+  suggestedOrigins: (VietnamAirport & { isHomeOrigin?: boolean })[];
+}

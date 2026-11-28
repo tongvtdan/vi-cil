@@ -339,7 +339,7 @@ export function ProvinceCompare({
                         className="inline-flex items-center gap-1 rounded border border-[#d4af37]/40 bg-[#0b1116] px-2 py-1 text-[10px] text-[#f3dca0] hover:border-[#d4af37] cursor-pointer shrink-0"
                       >
                         <Navigation className="h-3 w-3 text-[#d4af37]" />
-                        <span>Bay tới</span>
+                        <span>Xem bản đồ</span>
                       </button>
                     </div>
                     <div className="text-[11px] text-slate-300">

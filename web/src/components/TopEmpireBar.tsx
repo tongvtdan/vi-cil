@@ -76,6 +76,67 @@ const YIELD_ICONS: Record<YieldKey, ComponentType<{ className?: string }>> = {
   trade: Ship,
 };
 
+const PROVINCE_SEARCH_ALIASES: Record<string, string[]> = {
+  'TP. Hồ Chí Minh': ['hcm', 'tp hcm', 'tphcm', 'sai gon', 'sg', 'ho chi minh'],
+  'Hà Nội': ['hn', 'thu do', 'ha noi'],
+  'Đà Nẵng': ['dn', 'da nang'],
+  'Hải Phòng': ['hp', 'hai phong'],
+  'Cần Thơ': ['ct', 'can tho'],
+  'Bà Rịa - Vũng Tàu': ['brvt', 'vung tau', 'ba ria'],
+  'TP. Huế': ['hue', 'co do', 'thua thien hue'],
+  'Thừa Thiên Huế': ['hue', 'co do', 'tp hue'],
+};
+
+function normalizeSearchText(str: string): string {
+  return stripVi(str)
+    .replace(/[^a-z0-9\s]/g, ' ')
+    .replace(/\s+/g, ' ')
+    .trim();
+}
+
+function scoreProvinceMatch(p: ProvinceSummary, q: string): number {
+  const normProv = normalizeSearchText(p.province);
+  const aliases = [
+    ...(PROVINCE_SEARCH_ALIASES[p.province] ?? []),
+    ...(p.mergedFrom?.flatMap((m) => PROVINCE_SEARCH_ALIASES[m] ?? []) ?? []),
+  ];
+
+  if (normProv === q || aliases.includes(q)) return 100;
+  if (normProv.startsWith(q) || aliases.some((a) => a.startsWith(q))) return 85;
+  if (normProv.includes(q) || aliases.some((a) => a.includes(q))) return 70;
+  if (p.mergedFrom?.some((m) => normalizeSearchText(m).startsWith(q))) return 60;
+  if (p.mergedFrom?.some((m) => normalizeSearchText(m).includes(q))) return 50;
+  if (normalizeSearchText(p.region).includes(q)) return 25;
+  return 0;
+}
+
+function scoreFeatureMatch(feat: FeatureSearchItem, q: string): number {
+  const norm = normalizeSearchText(feat.name);
+  if (!norm.includes(q)) return 0;
+
+  let score = norm === q ? 100 : norm.startsWith(q) ? 60 : 30;
+  if (norm.includes('hoang sa') || norm.includes('truong sa')) score += 45;
+  if (norm.includes('san bay') || norm.includes('cang ') || norm.includes('au tau')) {
+    score += 35;
+  } else if (
+    norm.includes('khu cong nghiep') ||
+    norm.includes('kcn') ||
+    norm.includes('thuy dien') ||
+    norm.includes('nhiet dien') ||
+    norm.includes('dien gio') ||
+    norm.includes('dien mat troi') ||
+    norm.includes('cua khau')
+  ) {
+    score += 18;
+  }
+  return score;
+}
+
+type SearchFlatItem =
+  | { kind: 'prov'; key: string; prov: ProvinceSummary }
+  | { kind: 'site'; key: string; site: HistoricalSite }
+  | { kind: 'feat'; key: string; feat: FeatureSearchItem };
+
 export function TopEmpireBar({
   provinces,
   nationalAvg,
@@ -106,8 +167,10 @@ export function TopEmpireBar({
 }: TopEmpireBarProps) {
   const [query, setQuery] = useState('');
   const [focused, setFocused] = useState(false);
+  const [activeIndex, setActiveIndex] = useState(0);
   const [copiedShare, setCopiedShare] = useState(false);
   const copyTimerRef = useRef<number | null>(null);
+  const searchContainerRef = useRef<HTMLDivElement | null>(null);
 
   useEffect(() => {
     return () => {
@@ -116,6 +179,24 @@ export function TopEmpireBar({
       }
     };
   }, []);
+
+  useEffect(() => {
+    if (!focused) return;
+    const handleOutside = (e: MouseEvent | TouchEvent) => {
+      if (
+        searchContainerRef.current &&
+        !searchContainerRef.current.contains(e.target as Node)
+      ) {
+        setFocused(false);
+      }
+    };
+    document.addEventListener('mousedown', handleOutside);
+    document.addEventListener('touchstart', handleOutside);
+    return () => {
+      document.removeEventListener('mousedown', handleOutside);
+      document.removeEventListener('touchstart', handleOutside);
+    };
+  }, [focused]);
 
   const handleCopyShareUrl = async () => {
     const url = window.location.href;
@@ -152,7 +233,7 @@ export function TopEmpireBar({
   };
 
   const results = useMemo(() => {
-    const q = stripVi(query.trim());
+    const q = normalizeSearchText(query);
     if (!q) {
       return {
         provs: [] as ProvinceSummary[],
@@ -160,23 +241,84 @@ export function TopEmpireBar({
         feats: [] as FeatureSearchItem[],
       };
     }
+
     const provs = provinces
-      .filter(
-        (p) =>
-          stripVi(p.province).includes(q) ||
-          stripVi(p.region).includes(q) ||
-          Boolean(p.mergedFrom?.some((m) => stripVi(m).includes(q))),
-      )
-      .slice(0, 5);
-    const sites = HISTORICAL_SITES.filter(
-      (s) =>
-        stripVi(s.name).includes(q) ||
-        stripVi(s.province).includes(q) ||
-        stripVi(mapProvinceTo2025(s.province).province).includes(q),
-    ).slice(0, 4);
-    const feats = featureIndex.filter((f) => f.norm.includes(q)).slice(0, 5);
+      .map((p) => ({ p, score: scoreProvinceMatch(p, q) }))
+      .filter((x) => x.score > 0)
+      .sort((a, b) => b.score - a.score || a.p.province.localeCompare(b.p.province, 'vi'))
+      .slice(0, 5)
+      .map((x) => x.p);
+
+    const sites = HISTORICAL_SITES.map((s) => {
+      const nameNorm = normalizeSearchText(s.name);
+      const provNorm = normalizeSearchText(s.province);
+      const prov2025Norm = normalizeSearchText(mapProvinceTo2025(s.province).province);
+      const archNorm = s.archipelago ? normalizeSearchText(s.archipelago) : '';
+      let score = 0;
+      if (nameNorm === q) score = 100;
+      else if (nameNorm.startsWith(q)) score = 85;
+      else if (nameNorm.includes(q)) score = 70;
+      else if (archNorm.includes(q)) score = 60;
+      else if (provNorm.includes(q) || prov2025Norm.includes(q)) score = 45;
+      return { s, score };
+    })
+      .filter((x) => x.score > 0)
+      .sort((a, b) => b.score - a.score)
+      .slice(0, 4)
+      .map((x) => x.s);
+
+    const scoredFeats = featureIndex
+      .map((f) => ({ f, score: scoreFeatureMatch(f, q) }))
+      .filter((x) => x.score > 0)
+      .sort((a, b) => b.score - a.score || a.f.name.localeCompare(b.f.name, 'vi'));
+
+    const seenFeatNames = new Set<string>();
+    const feats: FeatureSearchItem[] = [];
+    for (const item of scoredFeats) {
+      const dedupeKey = normalizeSearchText(item.f.name);
+      if (seenFeatNames.has(dedupeKey)) continue;
+      seenFeatNames.add(dedupeKey);
+      feats.push(item.f);
+      if (feats.length >= 5) break;
+    }
+
     return { provs, sites, feats };
   }, [query, provinces, featureIndex]);
+
+  const flatResults = useMemo<SearchFlatItem[]>(() => {
+    const items: SearchFlatItem[] = [];
+    for (const p of results.provs) {
+      items.push({ kind: 'prov', key: `prov-${p.province}`, prov: p });
+    }
+    for (const s of results.sites) {
+      items.push({ kind: 'site', key: `site-${s.id}`, site: s });
+    }
+    for (const f of results.feats) {
+      items.push({ kind: 'feat', key: `feat-${f.tile.h3}-${f.name}`, feat: f });
+    }
+    return items;
+  }, [results]);
+
+  useEffect(() => {
+    setActiveIndex(0);
+  }, [query]);
+
+  const clampedActiveIndex =
+    flatResults.length > 0 ? Math.min(activeIndex, flatResults.length - 1) : -1;
+
+  const selectSearchItem = (item: SearchFlatItem) => {
+    if (item.kind === 'prov') {
+      onJumpProvince(item.prov.province);
+    } else if (item.kind === 'site') {
+      onJumpSite(item.site);
+    } else {
+      onJumpTile(item.feat.tile);
+    }
+    setQuery('');
+    setActiveIndex(0);
+    setFocused(false);
+    searchInputRef.current?.blur();
+  };
 
   const showDropdown = focused && query.trim().length > 0;
 
@@ -233,22 +375,64 @@ export function TopEmpireBar({
         {/* Right: Pill Search + Compact Antique-Gold Civ VI Controls */}
         <div className="flex items-center gap-1 sm:gap-1.5 flex-1 sm:flex-initial justify-end min-w-0">
           {/* Pill Search */}
-          <div className="relative flex-1 sm:flex-initial min-w-0 max-w-[128px] sm:max-w-none sm:w-48 lg:w-52 xl:w-56">
+          <div
+            ref={searchContainerRef}
+            className="relative flex-1 sm:flex-initial min-w-0 max-w-[128px] sm:max-w-none sm:w-48 lg:w-52 xl:w-56"
+          >
             <Search className="pointer-events-none absolute left-2 sm:left-2.5 top-1/2 h-3 w-3 -translate-y-1/2 text-slate-400" />
             <input
               ref={searchInputRef}
               type="text"
+              role="combobox"
+              aria-label="Tìm kiếm tỉnh, di tích và công trình"
+              aria-expanded={showDropdown}
+              aria-controls="empire-search-listbox"
+              aria-autocomplete="list"
+              aria-activedescendant={
+                showDropdown && clampedActiveIndex >= 0
+                  ? `search-opt-${clampedActiveIndex}`
+                  : undefined
+              }
               value={query}
-              onChange={(e) => setQuery(e.target.value)}
+              onChange={(e) => {
+                setQuery(e.target.value);
+                setFocused(true);
+              }}
               onFocus={() => setFocused(true)}
-              onBlur={() => setTimeout(() => setFocused(false), 160)}
+              onKeyDown={(e) => {
+                if (e.key === 'Escape') {
+                  e.preventDefault();
+                  e.stopPropagation();
+                  setFocused(false);
+                  searchInputRef.current?.blur();
+                  return;
+                }
+                if (!showDropdown || flatResults.length === 0) return;
+                if (e.key === 'ArrowDown') {
+                  e.preventDefault();
+                  setActiveIndex((prev) => (prev + 1) % flatResults.length);
+                } else if (e.key === 'ArrowUp') {
+                  e.preventDefault();
+                  setActiveIndex((prev) => (prev - 1 + flatResults.length) % flatResults.length);
+                } else if (e.key === 'Enter') {
+                  e.preventDefault();
+                  const chosen = flatResults[clampedActiveIndex] ?? flatResults[0];
+                  if (chosen) selectSearchItem(chosen);
+                }
+              }}
               placeholder="Tìm tỉnh, di tích..."
               className="h-7 w-full min-w-0 rounded-full border border-[#6e5b37] bg-[#0a1017] pl-6 sm:pl-7 pr-6 sm:pr-8 text-[11px] text-slate-100 placeholder:text-slate-400 focus:border-[#d4af37] focus:outline-none"
             />
             {query ? (
               <button
                 type="button"
-                onClick={() => setQuery('')}
+                onMouseDown={(e) => e.preventDefault()}
+                onClick={() => {
+                  setQuery('');
+                  setActiveIndex(0);
+                  setFocused(true);
+                  searchInputRef.current?.focus();
+                }}
                 className="absolute right-2 top-1/2 -translate-y-1/2 text-slate-400 hover:text-slate-200 cursor-pointer"
                 aria-label="Xóa tìm kiếm"
               >
@@ -261,68 +445,114 @@ export function TopEmpireBar({
             )}
 
             {showDropdown && (
-              <div className="civ-scroll fixed sm:absolute right-2 sm:right-0 top-[44px] sm:top-auto sm:mt-1.5 max-h-72 w-[calc(100vw-1rem)] sm:w-72 overflow-y-auto rounded-lg border border-[#8e7645] bg-[#121a24] p-1.5 shadow-2xl z-40">
-                {results.provs.length === 0 &&
-                results.sites.length === 0 &&
-                results.feats.length === 0 ? (
+              <div
+                id="empire-search-listbox"
+                role="listbox"
+                aria-label="Kết quả tìm kiếm"
+                className="civ-scroll fixed sm:absolute right-2 sm:right-0 top-[44px] sm:top-auto sm:mt-1.5 max-h-72 w-[calc(100vw-1rem)] sm:w-80 overflow-y-auto rounded-lg border border-[#8e7645] bg-[#121a24] p-1.5 shadow-2xl z-40"
+              >
+                {flatResults.length === 0 ? (
                   <p className="px-2 py-2 text-xs text-slate-400">Không tìm thấy địa danh phù hợp.</p>
                 ) : (
                   <>
-                    {results.provs.map((p) => (
-                      <button
-                        key={p.province}
-                        type="button"
-                        onMouseDown={(e) => {
-                          e.preventDefault();
-                          onJumpProvince(p.province);
-                          setQuery('');
-                          setFocused(false);
-                        }}
-                        className="flex w-full items-center justify-between gap-2 rounded px-2 py-1.5 text-left text-xs hover:bg-[#1a242d] cursor-pointer"
-                      >
-                        <div className="min-w-0">
-                          <div className="font-medium text-[#f3dca0] truncate">{p.province}</div>
-                          {p.mergedFrom && p.mergedFrom.length > 1 && (
+                    {results.provs.length > 0 && (
+                      <p className="px-2 pt-1 pb-0.5 text-[10px] font-semibold uppercase tracking-wider text-slate-400">
+                        Tỉnh / Thành phố
+                      </p>
+                    )}
+                    {results.provs.map((p, i) => {
+                      const flatIdx = i;
+                      const isActive = clampedActiveIndex === flatIdx;
+                      return (
+                        <button
+                          key={p.province}
+                          id={`search-opt-${flatIdx}`}
+                          role="option"
+                          aria-selected={isActive}
+                          type="button"
+                          onMouseEnter={() => setActiveIndex(flatIdx)}
+                          onClick={() =>
+                            selectSearchItem({ kind: 'prov', key: p.province, prov: p })
+                          }
+                          className={`flex w-full items-center justify-between gap-2 rounded px-2 py-1.5 text-left text-xs cursor-pointer ${
+                            isActive ? 'bg-[#1f2c38]' : 'hover:bg-[#1a242d]'
+                          }`}
+                        >
+                          <div className="min-w-0">
+                            <div className="font-medium text-[#f3dca0] truncate">{p.province}</div>
+                            {p.mergedFrom && p.mergedFrom.length > 1 && (
+                              <div className="text-[10px] text-slate-400 truncate">
+                                Gồm: {p.mergedFrom.join(', ')}
+                              </div>
+                            )}
+                          </div>
+                          <span className="shrink-0 text-[10px] text-slate-400">{p.region}</span>
+                        </button>
+                      );
+                    })}
+
+                    {results.sites.length > 0 && (
+                      <p className="px-2 pt-1.5 pb-0.5 text-[10px] font-semibold uppercase tracking-wider text-emerald-400/90">
+                        Di tích Lịch sử
+                      </p>
+                    )}
+                    {results.sites.map((s, i) => {
+                      const flatIdx = results.provs.length + i;
+                      const isActive = clampedActiveIndex === flatIdx;
+                      const siteProv =
+                        adminMode === '34' ? mapProvinceTo2025(s.province).province : s.province;
+                      return (
+                        <button
+                          key={s.id}
+                          id={`search-opt-${flatIdx}`}
+                          role="option"
+                          aria-selected={isActive}
+                          type="button"
+                          onMouseEnter={() => setActiveIndex(flatIdx)}
+                          onClick={() => selectSearchItem({ kind: 'site', key: s.id, site: s })}
+                          className={`flex w-full items-center justify-between gap-2 rounded px-2 py-1.5 text-left text-xs cursor-pointer ${
+                            isActive ? 'bg-[#1f2c38]' : 'hover:bg-[#1a242d]'
+                          }`}
+                        >
+                          <div className="min-w-0">
+                            <div className="truncate font-medium text-amber-200">{s.name}</div>
                             <div className="text-[10px] text-slate-400 truncate">
-                              Gồm: {p.mergedFrom.join(', ')}
+                              {s.archipelago ?? siteProv} · {s.yearLabel}
                             </div>
-                          )}
-                        </div>
-                        <span className="shrink-0 text-[10px] text-slate-400">Tỉnh/Thành</span>
-                      </button>
-                    ))}
-                    {results.sites.map((s) => (
-                      <button
-                        key={s.id}
-                        type="button"
-                        onMouseDown={(e) => {
-                          e.preventDefault();
-                          onJumpSite(s);
-                          setQuery('');
-                          setFocused(false);
-                        }}
-                        className="flex w-full items-center justify-between gap-2 rounded px-2 py-1.5 text-left text-xs hover:bg-[#1a242d] cursor-pointer"
-                      >
-                        <span className="truncate font-medium text-amber-200">{s.name}</span>
-                        <span className="shrink-0 text-[10px] text-emerald-300">Di tích</span>
-                      </button>
-                    ))}
-                    {results.feats.map((f, idx) => (
-                      <button
-                        key={`${f.tile.h3}-${idx}`}
-                        type="button"
-                        onMouseDown={(e) => {
-                          e.preventDefault();
-                          onJumpTile(f.tile);
-                          setQuery('');
-                          setFocused(false);
-                        }}
-                        className="flex w-full items-center justify-between gap-2 rounded px-2 py-1.5 text-left text-xs hover:bg-[#1a242d] cursor-pointer"
-                      >
-                        <span className="truncate text-slate-100">{f.name}</span>
-                        <span className="shrink-0 text-[10px] text-slate-400">{f.province}</span>
-                      </button>
-                    ))}
+                          </div>
+                          <span className="shrink-0 text-[10px] text-emerald-300">Di tích</span>
+                        </button>
+                      );
+                    })}
+
+                    {results.feats.length > 0 && (
+                      <p className="px-2 pt-1.5 pb-0.5 text-[10px] font-semibold uppercase tracking-wider text-sky-400/90">
+                        Hạ tầng &amp; Địa danh OSM
+                      </p>
+                    )}
+                    {results.feats.map((f, i) => {
+                      const flatIdx = results.provs.length + results.sites.length + i;
+                      const isActive = clampedActiveIndex === flatIdx;
+                      return (
+                        <button
+                          key={`${f.tile.h3}-${i}`}
+                          id={`search-opt-${flatIdx}`}
+                          role="option"
+                          aria-selected={isActive}
+                          type="button"
+                          onMouseEnter={() => setActiveIndex(flatIdx)}
+                          onClick={() =>
+                            selectSearchItem({ kind: 'feat', key: f.tile.h3, feat: f })
+                          }
+                          className={`flex w-full items-center justify-between gap-2 rounded px-2 py-1.5 text-left text-xs cursor-pointer ${
+                            isActive ? 'bg-[#1f2c38]' : 'hover:bg-[#1a242d]'
+                          }`}
+                        >
+                          <span className="truncate text-slate-100">{f.name}</span>
+                          <span className="shrink-0 text-[10px] text-slate-400">{f.province}</span>
+                        </button>
+                      );
+                    })}
                   </>
                 )}
               </div>

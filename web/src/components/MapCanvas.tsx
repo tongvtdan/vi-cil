@@ -3,12 +3,14 @@ import { Anchor, Building2, Crown, Landmark, Ship, Wheat } from 'lucide-react';
 import maplibregl from 'maplibre-gl';
 import DeckGL from '@deck.gl/react';
 import { WebMercatorViewport, type PickingInfo } from '@deck.gl/core';
-import { GeoJsonLayer, IconLayer, PathLayer, TextLayer } from '@deck.gl/layers';
+import { GeoJsonLayer, IconLayer, PathLayer, ScatterplotLayer, TextLayer, ArcLayer } from '@deck.gl/layers';
 import { H3HexagonLayer } from '@deck.gl/geo-layers';
 import { cellToParent, gridDisk } from 'h3-js';
 import type {
   AdminMode,
   BasemapStyle,
+  FlightRouteLeg,
+  FlightRoutePlan,
   HexTile,
   HistoricalEra,
   HistoricalSite,
@@ -19,6 +21,7 @@ import type {
   YieldLayerKey,
 } from '../types/hex';
 import { HISTORICAL_SITES } from '../data/historySites';
+import { formatFlightDurationVi } from '../data/airports';
 import { mapProvinceTo2025 } from '../data/admin2025';
 import {
   CIV_SPRITES,
@@ -174,6 +177,27 @@ interface BathymetryHex {
   ring: 1 | 2;
 }
 
+interface FlightRingDatum {
+  position: [number, number];
+  fillColor: [number, number, number, number];
+  lineColor: [number, number, number, number];
+  radius: number;
+}
+
+interface FlightIconDatum {
+  position: [number, number];
+  size: number;
+}
+
+interface FlightLabelDatum {
+  position: [number, number];
+  text: string;
+  color: [number, number, number, number];
+  borderColor: [number, number, number, number];
+  backgroundColor: [number, number, number, number];
+  pixelOffset: [number, number];
+}
+
 function getCityCrest(province: string): ComponentType<{ className?: string }> {
   if (province === 'Hà Nội') return Crown;
   if (province === 'TP. Hồ Chí Minh') return Building2;
@@ -213,6 +237,7 @@ interface MapCanvasProps {
   selectedSiteId: string | null;
   homeProvince: string | null;
   scoreRange: [number, number] | null;
+  flightPlan: FlightRoutePlan | null;
   onSelectTile: (tile: HexTile) => void;
   onSelectProvince: (province: string) => void;
   onSelectSite: (site: HistoricalSite) => void;
@@ -240,6 +265,7 @@ export function MapCanvas({
   selectedSiteId,
   homeProvince,
   scoreRange,
+  flightPlan,
   onSelectTile,
   onSelectProvince,
   onSelectSite,
@@ -862,6 +888,200 @@ export function MapCanvas({
     return [iconLayer, labelLayer];
   }, [showHistory, historyEra, selectedSiteId, showHistoryLabels, largeHistoryIcons, onSelectSite]);
 
+  const flightLayers = useMemo(() => {
+    if (!flightPlan) return [];
+
+    const { origin, destination, primaryRoute, alternativeRoutes } = flightPlan;
+    const altArcsLayer = new ArcLayer<FlightRouteLeg>({
+      id: 'vn-flight-arcs-alt',
+      data: alternativeRoutes,
+      pickable: false,
+      getSourcePosition: (d) => [d.origin.lng, d.origin.lat],
+      getTargetPosition: (d) => [d.destination.lng, d.destination.lat],
+      getSourceColor: [56, 189, 248, 95],
+      getTargetColor: [212, 175, 55, 120],
+      getWidth: 2,
+      widthUnits: 'pixels',
+      greatCircle: true,
+      getHeight: 0.28,
+      getTilt: (_d, { index }) => (index % 2 === 0 ? -16 : 22),
+    });
+
+    const primaryArcLayer = new ArcLayer<FlightRouteLeg>({
+      id: 'vn-flight-arc-primary',
+      data: [primaryRoute],
+      pickable: false,
+      getSourcePosition: (d) => [d.origin.lng, d.origin.lat],
+      getTargetPosition: (d) => [d.destination.lng, d.destination.lat],
+      getSourceColor: [56, 189, 248, 255],
+      getTargetColor: [246, 227, 161, 255],
+      getWidth: 4.5,
+      widthUnits: 'pixels',
+      greatCircle: true,
+      getHeight: 0.36,
+      getTilt: 14,
+    });
+
+    const lastMileLayer =
+      flightPlan.lastMileKm >= 10
+        ? new PathLayer<[number, number][]>({
+            id: 'vn-flight-last-mile',
+            data: [
+              [
+                [destination.lng, destination.lat],
+                [flightPlan.targetLng, flightPlan.targetLat],
+              ],
+            ],
+            pickable: false,
+            getPath: (d) => d,
+            getColor: [251, 191, 36, 235],
+            widthUnits: 'pixels',
+            getWidth: 3,
+            capRounded: true,
+          })
+        : null;
+
+    const ringData: FlightRingDatum[] = [
+      {
+        position: [origin.lng, origin.lat],
+        fillColor: [56, 189, 248, 70],
+        lineColor: [56, 189, 248, 255],
+        radius: 18,
+      },
+      {
+        position: [destination.lng, destination.lat],
+        fillColor: [212, 175, 55, 85],
+        lineColor: [246, 227, 161, 255],
+        radius: 22,
+      },
+      ...(flightPlan.lastMileKm >= 10
+        ? [
+            {
+              position: [flightPlan.targetLng, flightPlan.targetLat] as [number, number],
+              fillColor: [16, 185, 129, 210] as [number, number, number, number],
+              lineColor: [255, 255, 255, 235] as [number, number, number, number],
+              radius: 8,
+            },
+          ]
+        : []),
+    ];
+
+    const ringsLayer = new ScatterplotLayer<FlightRingDatum>({
+      id: 'vn-flight-rings',
+      data: ringData,
+      pickable: false,
+      filled: true,
+      stroked: true,
+      radiusUnits: 'pixels',
+      lineWidthUnits: 'pixels',
+      getPosition: (d) => d.position,
+      getFillColor: (d) => d.fillColor,
+      getLineColor: (d) => d.lineColor,
+      getRadius: (d) => d.radius,
+      getLineWidth: 2,
+    });
+
+    const iconData: FlightIconDatum[] = [
+      { position: [origin.lng, origin.lat], size: 30 },
+      { position: [destination.lng, destination.lat], size: 34 },
+      ...alternativeRoutes.map((leg) => ({
+        position: [leg.origin.lng, leg.origin.lat] as [number, number],
+        size: 22,
+      })),
+    ];
+
+    const iconsLayer = new IconLayer<FlightIconDatum>({
+      id: 'vn-flight-airport-icons',
+      data: iconData,
+      pickable: false,
+      getPosition: (d) => d.position,
+      getIcon: () => CIV_SPRITES.res_airport,
+      sizeUnits: 'pixels',
+      getSize: (d) => d.size,
+      alphaCutoff: 0.05,
+    });
+
+    const dx = destination.lng - origin.lng;
+    const dy = destination.lat - origin.lat;
+    const len = Math.hypot(dx, dy) || 1;
+    const midLng = (origin.lng + destination.lng) / 2 - (dy / len) * 0.25;
+    const midLat = (origin.lat + destination.lat) / 2 + (dx / len) * 0.25;
+
+    const labelData: FlightLabelDatum[] = [
+      {
+        position: [origin.lng, origin.lat],
+        text: `✈ ${origin.iata} · ${origin.shortName}`,
+        color: [224, 242, 254, 255],
+        borderColor: [56, 189, 248, 220],
+        backgroundColor: [12, 22, 34, 236],
+        pixelOffset: [0, -24],
+      },
+      {
+        position: [destination.lng, destination.lat],
+        text: `✈ ${destination.iata} · Sân bay gần nhất`,
+        color: [255, 248, 220, 255],
+        borderColor: [246, 227, 161, 255],
+        backgroundColor: [24, 20, 12, 240],
+        pixelOffset: [0, 22],
+      },
+      {
+        position: [midLng, midLat],
+        text: `${primaryRoute.distanceKm.toLocaleString('vi-VN')} km · ~${formatFlightDurationVi(
+          primaryRoute.estimatedMinutes,
+        )} · ${primaryRoute.bearingVi}`,
+        color: [246, 227, 161, 255],
+        borderColor: [212, 175, 55, 220],
+        backgroundColor: [16, 23, 32, 238],
+        pixelOffset: [0, 0],
+      },
+      ...(flightPlan.lastMileKm >= 25
+        ? [
+            {
+              position: [
+                (destination.lng + flightPlan.targetLng) / 2,
+                (destination.lat + flightPlan.targetLat) / 2,
+              ] as [number, number],
+              text: `Đường bộ ~${flightPlan.lastMileKm} km`,
+              color: [253, 230, 138, 255] as [number, number, number, number],
+              borderColor: [251, 191, 36, 210] as [number, number, number, number],
+              backgroundColor: [18, 24, 32, 232] as [number, number, number, number],
+              pixelOffset: [0, -10] as [number, number],
+            },
+          ]
+        : []),
+    ];
+
+    const labelsLayer = new TextLayer<FlightLabelDatum>({
+      id: 'vn-flight-labels',
+      data: labelData,
+      pickable: false,
+      getPosition: (d) => d.position,
+      getText: (d) => d.text,
+      getSize: 11,
+      getColor: (d) => d.color,
+      getPixelOffset: (d) => d.pixelOffset,
+      fontFamily: '"Be Vietnam Pro", system-ui, sans-serif',
+      fontWeight: 600,
+      characterSet: 'auto',
+      background: true,
+      getBackgroundColor: (d) => d.backgroundColor,
+      getBorderColor: (d) => d.borderColor,
+      getBorderWidth: 1.2,
+      backgroundPadding: [6, 3],
+      getTextAnchor: 'middle',
+      getAlignmentBaseline: 'center',
+    });
+
+    return [
+      altArcsLayer,
+      primaryArcLayer,
+      lastMileLayer,
+      ringsLayer,
+      iconsLayer,
+      labelsLayer,
+    ].filter(Boolean);
+  }, [flightPlan]);
+
   const layers = useMemo(
     () =>
       [
@@ -871,6 +1091,7 @@ export function MapCanvas({
         ...terrainAndInfraLayers,
         ...labelLayers,
         ...historyLayers,
+        ...flightLayers,
       ].filter(Boolean),
     [
       coastalLayer,
@@ -879,6 +1100,7 @@ export function MapCanvas({
       terrainAndInfraLayers,
       labelLayers,
       historyLayers,
+      flightLayers,
     ],
   );
 

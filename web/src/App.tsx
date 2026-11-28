@@ -1,10 +1,11 @@
 import { Suspense, lazy, useCallback, useEffect, useMemo, useRef, useState } from 'react';
-import { FlyToInterpolator } from '@deck.gl/core';
+import { FlyToInterpolator, WebMercatorViewport } from '@deck.gl/core';
 import { cellToLatLng } from 'h3-js';
 import type {
   AdminMode,
   AppMode,
   BasemapStyle,
+  FlightRoutePlan,
   HexTile,
   HexYields,
   HistoricalEra,
@@ -13,6 +14,7 @@ import type {
   ProvinceBordersGeoJson,
   ProvinceSummary,
   QuestDefinition,
+  VietnamAirport,
   YieldLayerKey,
 } from './types/hex';
 import {
@@ -31,6 +33,7 @@ import {
   transformTilesForAdminMode,
 } from './data/admin2025';
 import { ERA_META, ERA_ORDER, HISTORICAL_SITE_MAP, HISTORICAL_SITES } from './data/historySites';
+import { buildFlightSuggestion } from './data/airports';
 import { STORY_TOURS } from './data/storyTours';
 import { buildDiscoveryQuests } from './data/quests';
 import { MapCanvas } from './components/MapCanvas';
@@ -156,6 +159,8 @@ export function App() {
   const [compareInitA, setCompareInitA] = useState<string | null>(null);
   const [compareInitB, setCompareInitB] = useState<string | null>(null);
   const [almanacOpen, setAlmanacOpen] = useState<boolean>(false);
+  const [flightOverlayOpen, setFlightOverlayOpen] = useState<boolean>(false);
+  const [flightOriginIata, setFlightOriginIata] = useState<string | null>(null);
 
   const searchInputRef = useRef<HTMLInputElement | null>(null);
 
@@ -294,6 +299,56 @@ export function App() {
     return list;
   }, [effectiveTiles]);
 
+  const activeProvinceSummary = selectedProvince ? (provinceMap[selectedProvince] ?? null) : null;
+  const leftPanelVisible = questPanelOpen || leaderboardOpen;
+
+  const activeFlightTarget = useMemo(() => {
+    if (selectedSite) {
+      return {
+        targetName: selectedSite.name,
+        targetProvince: selectedProvince ?? selectedSite.province,
+        targetLat: selectedSite.position[1],
+        targetLng: selectedSite.position[0],
+        archipelago: selectedSite.archipelago,
+      };
+    }
+    if (selectedTile) {
+      const coord = tileCoords.get(selectedTile.h3);
+      if (coord) {
+        return {
+          targetName: selectedTile.archipelago ?? selectedTile.province,
+          targetProvince: selectedTile.province,
+          targetLat: coord[0],
+          targetLng: coord[1],
+          archipelago: selectedTile.archipelago,
+        };
+      }
+    }
+    if (activeProvinceSummary) {
+      return {
+        targetName: activeProvinceSummary.province,
+        targetProvince: activeProvinceSummary.province,
+        targetLat: activeProvinceSummary.center[0],
+        targetLng: activeProvinceSummary.center[1],
+      };
+    }
+    return null;
+  }, [selectedSite, selectedProvince, selectedTile, tileCoords, activeProvinceSummary]);
+
+  const homeCenter = useMemo<[number, number] | null>(
+    () => (homeProvince ? (provinceMap[homeProvince]?.center ?? null) : null),
+    [homeProvince, provinceMap],
+  );
+
+  const activeFlightPlan = useMemo<FlightRoutePlan | null>(() => {
+    if (!flightOverlayOpen || !activeFlightTarget) return null;
+    return buildFlightSuggestion({
+      ...activeFlightTarget,
+      homeCenter,
+      preferredOriginIata: flightOriginIata,
+    });
+  }, [flightOverlayOpen, activeFlightTarget, homeCenter, flightOriginIata]);
+
   const flyTo = useCallback((lng: number, lat: number, zoom?: number) => {
     setViewState((prev) => ({
       ...prev,
@@ -304,6 +359,99 @@ export function App() {
       transitionInterpolator: new FlyToInterpolator(),
     }));
   }, []);
+
+  const fitFlightCorridor = useCallback(
+    (plan: FlightRoutePlan) => {
+      const pts: [number, number][] = [
+        [plan.origin.lng, plan.origin.lat],
+        [plan.destination.lng, plan.destination.lat],
+        [plan.targetLng, plan.targetLat],
+      ];
+      let minLng = Math.min(...pts.map((p) => p[0]));
+      let maxLng = Math.max(...pts.map((p) => p[0]));
+      let minLat = Math.min(...pts.map((p) => p[1]));
+      let maxLat = Math.max(...pts.map((p) => p[1]));
+
+      if (maxLng - minLng < 0.5) {
+        const midLng = (minLng + maxLng) / 2;
+        minLng = midLng - 0.25;
+        maxLng = midLng + 0.25;
+      }
+      if (maxLat - minLat < 0.5) {
+        const midLat = (minLat + maxLat) / 2;
+        minLat = midLat - 0.25;
+        maxLat = midLat + 0.25;
+      }
+
+      const width = typeof window !== 'undefined' ? window.innerWidth : 1280;
+      const height = typeof window !== 'undefined' ? window.innerHeight : 720;
+      const rightPad = width >= 640 ? 380 : 36;
+      const leftPad = leftPanelVisible && width >= 768 ? 356 : 48;
+      const topPad = 76;
+      const bottomPad = 96;
+
+      const padding =
+        width <= leftPad + rightPad + 100 || height <= topPad + bottomPad + 100
+          ? 32
+          : { top: topPad, bottom: bottomPad, left: leftPad, right: rightPad };
+
+      try {
+        const viewport = new WebMercatorViewport({ width, height }).fitBounds(
+          [
+            [minLng, minLat],
+            [maxLng, maxLat],
+          ],
+          { padding, maxZoom: 8.2 },
+        );
+        const targetZoom = Number.isFinite(viewport.zoom)
+          ? Math.max(4.6, Math.min(8.2, viewport.zoom))
+          : 5.5;
+        if (Number.isFinite(viewport.longitude) && Number.isFinite(viewport.latitude)) {
+          flyTo(viewport.longitude, viewport.latitude, targetZoom);
+        }
+      } catch {
+        flyTo((minLng + maxLng) / 2, (minLat + maxLat) / 2, 5.5);
+      }
+    },
+    [leftPanelVisible, flyTo],
+  );
+
+  const handleToggleFlightPlan = useCallback(() => {
+    if (flightOverlayOpen) {
+      setFlightOverlayOpen(false);
+      return;
+    }
+    if (!activeFlightTarget) return;
+    const plan = buildFlightSuggestion({
+      ...activeFlightTarget,
+      homeCenter,
+      preferredOriginIata: flightOriginIata,
+    });
+    setFlightOverlayOpen(true);
+    fitFlightCorridor(plan);
+  }, [flightOverlayOpen, activeFlightTarget, homeCenter, flightOriginIata, fitFlightCorridor]);
+
+  const handleChangeFlightOrigin = useCallback(
+    (iata: string) => {
+      setFlightOriginIata(iata);
+      if (!activeFlightTarget) return;
+      const plan = buildFlightSuggestion({
+        ...activeFlightTarget,
+        homeCenter,
+        preferredOriginIata: iata,
+      });
+      setFlightOverlayOpen(true);
+      fitFlightCorridor(plan);
+    },
+    [activeFlightTarget, homeCenter, fitFlightCorridor],
+  );
+
+  const handleZoomToAirport = useCallback(
+    (airport: VietnamAirport) => {
+      flyTo(airport.lng, airport.lat, 8.8);
+    },
+    [flyTo],
+  );
 
   const handleToggle3D = useCallback(() => {
     setIs3D((prev) => {
@@ -506,6 +654,7 @@ export function App() {
 
   const handleSelectTile = useCallback(
     (tile: HexTile) => {
+      setFlightOverlayOpen(false);
       setSelectedSite(null);
       setSelectedTileH3(tile.h3);
       setSelectedProvince(tile.province);
@@ -520,6 +669,7 @@ export function App() {
 
   const handleSelectProvince = useCallback(
     (province: string) => {
+      setFlightOverlayOpen(false);
       const targetProv = provinceMap[province]
         ? province
         : resolveProvinceNameForMode(province, adminMode);
@@ -541,6 +691,7 @@ export function App() {
 
   const handleSelectSite = useCallback(
     (site: HistoricalSite) => {
+      setFlightOverlayOpen(false);
       const targetProv =
         adminMode === '34' ? mapProvinceTo2025(site.province).province : site.province;
       setShowHistory(true);
@@ -606,10 +757,15 @@ export function App() {
 
   const handleJumpTile = useCallback(
     (tile: HexTile) => {
+      setFlightOverlayOpen(false);
       setSelectedSite(null);
       setSelectedTileH3(tile.h3);
       setSelectedProvince(tile.province);
       evaluateQuestAnswer(tile.province, tile, null);
+      if (typeof window !== 'undefined' && window.innerWidth < 768) {
+        setLeaderboardOpen(false);
+        setLegendOpen(false);
+      }
       const coord = tileCoords.get(tile.h3);
       if (coord) {
         flyTo(coord[1], coord[0], 8.8);
@@ -687,11 +843,20 @@ export function App() {
   useEffect(() => {
     const onKeyDown = (e: KeyboardEvent) => {
       const target = e.target as HTMLElement | null;
-      const isInput = target?.tagName === 'INPUT' || target?.tagName === 'TEXTAREA';
+      const isInput =
+        target?.tagName === 'INPUT' ||
+        target?.tagName === 'TEXTAREA' ||
+        target?.tagName === 'SELECT' ||
+        Boolean(target?.isContentEditable);
       if (e.key === '/' && !isInput) {
         e.preventDefault();
         searchInputRef.current?.focus();
       } else if (e.key === 'Escape') {
+        if (target === searchInputRef.current) {
+          searchInputRef.current?.blur();
+          return;
+        }
+        setFlightOverlayOpen(false);
         setSelectedSite(null);
         setSelectedTileH3(null);
         setSelectedProvince(null);
@@ -730,10 +895,8 @@ export function App() {
     );
   }
 
-  const activeProvinceSummary = selectedProvince ? (provinceMap[selectedProvince] ?? null) : null;
   const effectiveScoreRange = lockedScoreRange ?? hoveredScoreRange;
   const inspectorVisible = Boolean(selectedTile || activeProvinceSummary || selectedSite);
-  const leftPanelVisible = questPanelOpen || leaderboardOpen;
 
   return (
     <main className="relative h-screen w-screen overflow-hidden bg-[#0b1116] text-slate-100">
@@ -759,6 +922,7 @@ export function App() {
         selectedSiteId={selectedSite?.id ?? null}
         homeProvince={homeProvince}
         scoreRange={effectiveScoreRange}
+        flightPlan={activeFlightPlan}
         onSelectTile={handleSelectTile}
         onSelectProvince={handleSelectProvince}
         onSelectSite={handleSelectSite}
@@ -850,6 +1014,7 @@ export function App() {
         selectedProvince={selectedProvince}
         onSelectProvince={handleSelectProvince}
         onClearProvince={() => {
+          setFlightOverlayOpen(false);
           setSelectedSite(null);
           setSelectedProvince(null);
           setSelectedTileH3(null);
@@ -934,7 +1099,15 @@ export function App() {
         adminMode={adminMode}
         nationalAvg={nationalAvg}
         appMode={appMode}
-        onFlyProvince={handleSelectProvince}
+        flightPlan={activeFlightPlan}
+        flightOverlayOpen={flightOverlayOpen}
+        flightTargetLabel={activeFlightTarget?.targetName ?? activeProvinceSummary?.province ?? ''}
+        onToggleFlightPlan={handleToggleFlightPlan}
+        onChangeFlightOrigin={handleChangeFlightOrigin}
+        onZoomToAirport={handleZoomToAirport}
+        onFitFlightCorridor={() => {
+          if (activeFlightPlan) fitFlightCorridor(activeFlightPlan);
+        }}
         onCompareProvince={(prov) => {
           setCompareInitA(prov);
           setCompareInitB(null);
@@ -948,6 +1121,7 @@ export function App() {
         onToggleHomeProvince={handleToggleHomeProvince}
         onSelectSite={handleSelectSite}
         onClose={() => {
+          setFlightOverlayOpen(false);
           setSelectedSite(null);
           setSelectedTileH3(null);
           setSelectedProvince(null);
