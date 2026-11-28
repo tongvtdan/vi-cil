@@ -1,5 +1,4 @@
-import { useEffect, useMemo, useRef, useState, type ComponentType } from 'react';
-import { Anchor, Building2, Crown, Landmark, Ship, Wheat } from 'lucide-react';
+import { useEffect, useMemo, useRef, useState } from 'react';
 import maplibregl from 'maplibre-gl';
 import DeckGL from '@deck.gl/react';
 import { WebMercatorViewport, type PickingInfo } from '@deck.gl/core';
@@ -30,7 +29,6 @@ import {
   type CivSpriteId,
 } from '../utils/civSprites';
 import {
-  BASEMAP_OPTIONS,
   LAYER_META,
   MAJOR_CITIES,
   SOVEREIGNTY_LABELS,
@@ -47,173 +45,18 @@ import {
   type SovereigntyLabel,
   type WonderLandmark,
 } from '../utils/mapMeta';
+import { applyBasemapVisibility, createBasemapStyle } from '../utils/mapStyle';
+import { tileHashUnit } from '../utils/mapHelpers';
+import { getCityCrest } from './map/cityCrest';
+import type {
+  BathymetryHex,
+  FlightIconDatum,
+  FlightLabelDatum,
+  FlightRingDatum,
+  ResourceBadgeDatum,
+  TerrainSpriteDatum,
+} from './map/types';
 
-const BASEMAP_LAYER_IDS: Record<BasemapStyle, string> = {
-  dark: 'basemap-dark',
-  satellite: 'basemap-satellite',
-  terrain: 'basemap-terrain',
-  streets: 'basemap-streets',
-};
-
-function createBasemapStyle(initialBasemap: BasemapStyle): maplibregl.StyleSpecification {
-  const activeOpt = BASEMAP_OPTIONS.find((o) => o.key === initialBasemap) ?? BASEMAP_OPTIONS[0];
-  return {
-    version: 8,
-    sources: {
-      'esri-dark-gray': {
-        type: 'raster',
-        tiles: [
-          'https://server.arcgisonline.com/ArcGIS/rest/services/Canvas/World_Dark_Gray_Base/MapServer/tile/{z}/{y}/{x}',
-        ],
-        tileSize: 256,
-        maxzoom: 16,
-        attribution: '© Esri Dark Gray Canvas',
-      },
-      'esri-world-imagery': {
-        type: 'raster',
-        tiles: [
-          'https://server.arcgisonline.com/ArcGIS/rest/services/World_Imagery/MapServer/tile/{z}/{y}/{x}',
-        ],
-        tileSize: 256,
-        maxzoom: 18,
-        attribution: '© Esri, Maxar, Earthstar Geographics',
-      },
-      'esri-world-relief': {
-        type: 'raster',
-        tiles: [
-          'https://server.arcgisonline.com/ArcGIS/rest/services/World_Shaded_Relief/MapServer/tile/{z}/{y}/{x}',
-        ],
-        tileSize: 256,
-        maxzoom: 13,
-        attribution: '© Esri World Shaded Relief',
-      },
-      'esri-light-gray': {
-        type: 'raster',
-        tiles: [
-          'https://server.arcgisonline.com/ArcGIS/rest/services/Canvas/World_Light_Gray_Base/MapServer/tile/{z}/{y}/{x}',
-        ],
-        tileSize: 256,
-        maxzoom: 16,
-        attribution: '© Esri Light Gray Canvas',
-      },
-    },
-    layers: [
-      {
-        id: 'sea-background',
-        type: 'background',
-        paint: { 'background-color': activeOpt.bgColor },
-      },
-      {
-        id: 'basemap-dark',
-        type: 'raster',
-        source: 'esri-dark-gray',
-        layout: { visibility: initialBasemap === 'dark' ? 'visible' : 'none' },
-        paint: {
-          'raster-opacity': 0.28,
-          'raster-brightness-max': 0.55,
-          'raster-contrast': 0.25,
-        },
-      },
-      {
-        id: 'basemap-satellite',
-        type: 'raster',
-        source: 'esri-world-imagery',
-        layout: { visibility: initialBasemap === 'satellite' ? 'visible' : 'none' },
-        paint: {
-          'raster-opacity': 1,
-          'raster-brightness-max': 0.96,
-        },
-      },
-      {
-        id: 'basemap-terrain',
-        type: 'raster',
-        source: 'esri-world-relief',
-        layout: { visibility: initialBasemap === 'terrain' ? 'visible' : 'none' },
-        paint: {
-          'raster-opacity': 0.95,
-        },
-      },
-      {
-        id: 'basemap-streets',
-        type: 'raster',
-        source: 'esri-light-gray',
-        layout: { visibility: initialBasemap === 'streets' ? 'visible' : 'none' },
-        paint: {
-          'raster-opacity': 0.96,
-        },
-      },
-    ],
-  };
-}
-
-function applyBasemapVisibility(map: maplibregl.Map, style: BasemapStyle): void {
-  const activeOpt = BASEMAP_OPTIONS.find((o) => o.key === style) ?? BASEMAP_OPTIONS[0];
-  if (map.getLayer('sea-background')) {
-    map.setPaintProperty('sea-background', 'background-color', activeOpt.bgColor);
-  }
-  for (const key of Object.keys(BASEMAP_LAYER_IDS) as BasemapStyle[]) {
-    const layerId = BASEMAP_LAYER_IDS[key];
-    if (map.getLayer(layerId)) {
-      map.setLayoutProperty(layerId, 'visibility', key === style ? 'visible' : 'none');
-    }
-  }
-}
-
-interface TerrainSpriteDatum {
-  position: [number, number];
-  sprite: CivSpriteId;
-  size: number;
-}
-
-interface ResourceBadgeDatum {
-  position: [number, number];
-  sprite: CivSpriteId;
-  name: string;
-  parent5: string;
-}
-
-interface BathymetryHex {
-  h3: string;
-  ring: 1 | 2;
-}
-
-interface FlightRingDatum {
-  position: [number, number];
-  fillColor: [number, number, number, number];
-  lineColor: [number, number, number, number];
-  radius: number;
-}
-
-interface FlightIconDatum {
-  position: [number, number];
-  size: number;
-}
-
-interface FlightLabelDatum {
-  position: [number, number];
-  text: string;
-  color: [number, number, number, number];
-  borderColor: [number, number, number, number];
-  backgroundColor: [number, number, number, number];
-  pixelOffset: [number, number];
-}
-
-function getCityCrest(province: string): ComponentType<{ className?: string }> {
-  if (province === 'Hà Nội') return Crown;
-  if (province === 'TP. Hồ Chí Minh') return Building2;
-  if (province === 'Hải Phòng' || province === 'Đà Nẵng' || province === 'Khánh Hòa') return Anchor;
-  if (province === 'Cần Thơ') return Wheat;
-  if (province === 'Thừa Thiên Huế' || province === 'TP. Huế' || province === 'Quảng Ninh') return Landmark;
-  return Ship;
-}
-
-function tileHashUnit(h3: string): number {
-  let h = 5381;
-  for (let i = 0; i < h3.length; i++) {
-    h = (h * 33) ^ h3.charCodeAt(i);
-  }
-  return (h >>> 0) / 4294967295;
-}
 
 interface MapCanvasProps {
   tiles: HexTile[];
@@ -1164,7 +1007,48 @@ export function MapCanvas({
   const layerAccent = LAYER_META[activeLayer].accent;
 
   return (
-    <div ref={containerRef} className="relative w-full h-full bg-[#0b1116] overflow-hidden">
+    <div
+      ref={containerRef}
+      role="application"
+      tabIndex={0}
+      aria-label="Bản đồ Việt Nam. Dùng phím mũi tên để di chuyển, phím cộng và trừ để phóng to, thu nhỏ."
+      onKeyDown={(e) => {
+        if (e.target !== e.currentTarget) return;
+        const widthDeg = (360 * (size.width / 512)) / Math.pow(2, viewState.zoom);
+        const step = widthDeg * 0.1;
+        const next = { ...viewState };
+        switch (e.key) {
+          case 'ArrowLeft':
+            next.longitude -= step;
+            break;
+          case 'ArrowRight':
+            next.longitude += step;
+            break;
+          case 'ArrowUp':
+            next.latitude += step;
+            break;
+          case 'ArrowDown':
+            next.latitude -= step;
+            break;
+          case '+':
+          case '=':
+            next.zoom = Math.min(10, viewState.zoom + 0.5);
+            break;
+          case '-':
+          case '_':
+            next.zoom = Math.max(3, viewState.zoom - 0.5);
+            break;
+          default:
+            return;
+        }
+        e.preventDefault();
+        // Keep keyboard panning within the Vietnam region so users cannot get lost at sea.
+        next.longitude = Math.min(118, Math.max(100, next.longitude));
+        next.latitude = Math.min(24.5, Math.max(6, next.latitude));
+        onViewStateChange(next);
+      }}
+      className="relative w-full h-full bg-[#0b1116] overflow-hidden focus-visible:outline focus-visible:outline-2 focus-visible:-outline-offset-2 focus-visible:outline-[#d4af37]"
+    >
       <div
         ref={mapContainerRef}
         style={{ position: 'absolute', inset: 0, width: '100%', height: '100%' }}

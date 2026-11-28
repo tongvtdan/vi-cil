@@ -1,6 +1,5 @@
 import { Suspense, lazy, useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { FlyToInterpolator, WebMercatorViewport } from '@deck.gl/core';
-import { cellToLatLng } from 'h3-js';
 import type {
   AdminMode,
   AppMode,
@@ -21,7 +20,6 @@ import {
   INITIAL_VIEW_STATE,
   LAYER_META,
   parseHashState,
-  stripVi,
   writeHashState,
   type MapViewState,
 } from './utils/mapMeta';
@@ -44,6 +42,7 @@ import { TileInspector } from './components/TileInspector';
 import { Leaderboard } from './components/Leaderboard';
 import { HistogramLegend } from './components/HistogramLegend';
 import { QuestPanel, type QuestFeedback } from './components/QuestPanel';
+import { buildFeatureIndex, buildTileCoords, computeNationalAverage, loadMapData } from './utils/mapData';
 import { WelcomeModal } from './components/WelcomeModal';
 
 const ProvinceCompare = lazy(() =>
@@ -185,27 +184,8 @@ export function App() {
 
   useEffect(() => {
     let active = true;
-    const base = import.meta.env.BASE_URL;
-    Promise.all([
-      fetch(`${base}data/vn_hex_grid.json`).then((r) => {
-        if (!r.ok) throw new Error(`HTTP ${r.status} vn_hex_grid.json`);
-        return r.json() as Promise<HexTile[]>;
-      }),
-      fetch(`${base}data/provinces_summary.json`).then((r) => {
-        if (!r.ok) throw new Error(`HTTP ${r.status} provinces_summary.json`);
-        return r.json() as Promise<ProvinceSummary[]>;
-      }),
-      fetch(`${base}data/vn_provinces_borders.geojson`)
-        .then((r) => (r.ok ? (r.json() as Promise<ProvinceBordersGeoJson>) : null))
-        .catch(() => null),
-      fetch(`${base}data/vn_provinces_borders_34.geojson`)
-        .then((r) => (r.ok ? (r.json() as Promise<ProvinceBordersGeoJson>) : null))
-        .catch(() => null),
-      fetch(`${base}data/vn_infra_paths.json`)
-        .then((r) => (r.ok ? (r.json() as Promise<InfraPathsData>) : null))
-        .catch(() => null),
-    ])
-      .then(([hexData, provData, bordersData, borders34Data, infraData]) => {
+    loadMapData(import.meta.env.BASE_URL)
+      .then(({ tiles: hexData, provinces: provData, borders63: bordersData, borders34: borders34Data, infraPaths: infraData }) => {
         if (!active) return;
         setTiles(hexData);
         setProvinces(provData);
@@ -268,55 +248,14 @@ export function App() {
     [provinceMap, adminMode],
   );
 
-  const nationalAvg = useMemo<HexYields>(() => {
-    if (effectiveProvinces.length === 0) {
-      return { pop: 0, prod: 0, food: 0, energy: 0, trade: 0 };
-    }
-    const sum = { pop: 0, prod: 0, food: 0, energy: 0, trade: 0 };
-    for (const p of effectiveProvinces) {
-      sum.pop += p.avgYields.pop;
-      sum.prod += p.avgYields.prod;
-      sum.food += p.avgYields.food;
-      sum.energy += p.avgYields.energy;
-      sum.trade += p.avgYields.trade;
-    }
-    const n = effectiveProvinces.length;
-    return {
-      pop: Math.round(sum.pop / n),
-      prod: Math.round(sum.prod / n),
-      food: Math.round(sum.food / n),
-      energy: Math.round(sum.energy / n),
-      trade: Math.round(sum.trade / n),
-    };
-  }, [effectiveProvinces]);
+  const nationalAvg = useMemo<HexYields>(
+    () => computeNationalAverage(effectiveProvinces),
+    [effectiveProvinces],
+  );
 
-  const tileCoords = useMemo(() => {
-    const map = new Map<string, [number, number]>();
-    for (const t of tiles) {
-      const [lat, lng] = cellToLatLng(t.h3);
-      map.set(t.h3, [lat, lng]);
-    }
-    return map;
-  }, [tiles]);
+  const tileCoords = useMemo(() => buildTileCoords(tiles), [tiles]);
 
-  const featureIndex = useMemo(() => {
-    const seen = new Set<string>();
-    const list: { name: string; province: string; tile: HexTile; norm: string }[] = [];
-    for (const tile of effectiveTiles) {
-      for (const feat of tile.features) {
-        const key = `${feat}::${tile.province}`;
-        if (seen.has(key)) continue;
-        seen.add(key);
-        list.push({
-          name: feat,
-          province: tile.province,
-          tile,
-          norm: stripVi(feat),
-        });
-      }
-    }
-    return list;
-  }, [effectiveTiles]);
+  const featureIndex = useMemo(() => buildFeatureIndex(effectiveTiles), [effectiveTiles]);
 
   const activeProvinceSummary = selectedProvince ? (provinceMap[selectedProvince] ?? null) : null;
   const leftPanelVisible = questPanelOpen || leaderboardOpen;
