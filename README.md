@@ -79,12 +79,11 @@ python pipeline/validate_data.py
 
 ## Deploy miễn phí
 
-Dự án frontend là ứng dụng tĩnh hoàn toàn (`web/dist`), có thể deploy miễn phí trong vài phút:
+Ứng dụng web hiện đang được deploy tự động qua **Vercel** tại **https://vietnam-civ.vercel.app** mỗi khi push lên nhánh `master`.
 
-### GitHub Pages (tự động qua GitHub Actions)
-1. Repository đã có sẵn workflow [`.github/workflows/deploy-pages.yml`](.github/workflows/deploy-pages.yml) tự build `web/dist` khi push lên `master`/`main`.
-2. Vào **Settings → Pages → Build and deployment → Source: GitHub Actions**.
-3. Sau khi workflow chạy xong, truy cập tại `https://tongvtdan.github.io/vi-cil/`.
+### Vercel (Live: https://vietnam-civ.vercel.app)
+- Cấu hình gốc đặt tại [vercel.json](vercel.json) (`installCommand: npm --prefix web ci`, `buildCommand: npm --prefix web run build`, `outputDirectory: web/dist`, kèm `Cache-Control` cho `/data/*`).
+- Mọi commit đẩy lên `master` sẽ tự động build và cập nhật bản production, hoặc chạy thủ công bằng `vercel --cwd web --prod`.
 
 ### Cloudflare Pages
 1. Kết nối repository GitHub vào **Cloudflare Dashboard → Workers & Pages → Create → Pages**.
@@ -93,12 +92,3 @@ Dự án frontend là ứng dụng tĩnh hoàn toàn (`web/dist`), có thể dep
    - **Build command:** `npm run build`
    - **Build output directory:** `dist`
 3. Bấm **Save and Deploy**.
-
-### Vercel (Live: https://vietnam-civ.vercel.app)
-1. Import repository vào **Vercel Dashboard → Add New Project**.
-2. Cấu hình build:
-   - **Root Directory:** `web`
-   - **Framework Preset:** `Vite`
-   - **Build Command:** `npm run build`
-   - **Output Directory:** `dist`
-3. Bấm **Deploy** (hoặc chạy `vercel --cwd web --prod`).
