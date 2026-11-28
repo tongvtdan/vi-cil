@@ -1010,7 +1010,7 @@ export function App() {
                 type="button"
                 onClick={() => setHistoryEra(eraKey)}
                 title={`${meta.label} (${meta.period})`}
-                className={`inline-flex items-center gap-0.5 sm:gap-1 rounded-full px-2 sm:px-2.5 py-0.5 text-[10px] sm:text-[11px] font-semibold whitespace-nowrap transition-colors cursor-pointer ${
+                className={`inline-flex items-center gap-0.5 sm:gap-1 rounded-full px-2 sm:px-2.5 py-0.5 text-[11px] sm:text-[11px] font-semibold whitespace-nowrap transition-colors cursor-pointer ${
                   active
                     ? 'bg-[#d4af37] text-[#111822]'
                     : 'text-slate-200 hover:bg-[#1a242d] hover:text-[#f6e3a1]'
@@ -1018,7 +1018,7 @@ export function App() {
               >
                 <span>{meta.shortLabel}</span>
                 <span
-                  className={`text-[9px] tabular-nums ${
+                  className={`text-[11px] tabular-nums ${
                     active ? 'text-[#111822]/80' : 'text-slate-400'
                   }`}
                 >

@@ -70,7 +70,7 @@ export function BasemapSwitcher({
         >
           {/* Section 1: Basemap style 2x2 grid */}
           <div>
-            <p className="text-[10px] font-semibold uppercase tracking-wider text-[#f3dca0] mb-2">
+            <p className="text-[11px] font-semibold uppercase tracking-wider text-[#f3dca0] mb-2">
               Kiểu bản đồ nền
             </p>
             <div className="grid grid-cols-2 gap-2">
@@ -104,7 +104,7 @@ export function BasemapSwitcher({
                     >
                       {opt.shortLabel}
                     </div>
-                    <div className="text-[10px] text-slate-400 leading-tight mt-0.5 line-clamp-2">
+                    <div className="text-[11px] text-slate-400 leading-tight mt-0.5 line-clamp-2">
                       {opt.description}
                     </div>
                   </button>
@@ -115,7 +115,7 @@ export function BasemapSwitcher({
 
           {/* Section 2: Hex Grid Opacity */}
           <div className="border-t border-[#d4af37]/25 pt-2.5">
-            <p className="text-[10px] font-semibold uppercase tracking-wider text-[#f3dca0] mb-1.5">
+            <p className="text-[11px] font-semibold uppercase tracking-wider text-[#f3dca0] mb-1.5">
               Lưới ô lục giác
             </p>
             <div className="grid grid-cols-3 gap-1.5">
@@ -139,7 +139,7 @@ export function BasemapSwitcher({
             </div>
           </div>
 
-          <p className="text-[10px] text-slate-400 border-t border-slate-800 pt-2">
+          <p className="text-[11px] text-slate-400 border-t border-slate-800 pt-2">
             Nguồn nền: Esri ArcGIS (không nhãn ngoại lai)
           </p>
         </div>

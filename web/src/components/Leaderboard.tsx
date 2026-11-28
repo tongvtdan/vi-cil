@@ -62,11 +62,11 @@ export function Leaderboard({
       <div className="flex items-center justify-between gap-2 border-b border-[#d4af37]/25 px-3 py-2">
         <div className="flex items-center gap-1.5 min-w-0">
           <Trophy className="h-3.5 w-3.5 text-[#d4af37] shrink-0" />
-          <span className="text-[11px] font-semibold uppercase tracking-wider text-[#f3dca0] truncate">
+          <span className="text-xs font-semibold uppercase tracking-wider text-[#f3dca0] truncate">
             Bảng xếp hạng
           </span>
           <span
-            className="rounded px-1.5 py-0.5 text-[10px] font-semibold bg-[#0b1116]/85 shrink-0"
+            className="rounded px-1.5 py-0.5 text-[11px] font-semibold bg-[#0b1116]/85 shrink-0"
             style={{ color: layerMeta.accent }}
           >
             {layerMeta.shortLabel}
@@ -119,7 +119,7 @@ export function Leaderboard({
               <div className="flex items-center justify-between gap-2">
                 <div className="flex items-center gap-2 min-w-0">
                   <span
-                    className={`inline-flex h-5 w-6 items-center justify-center rounded border text-[10px] font-bold tabular-nums shrink-0 ${getRankBadgeClass(
+                    className={`inline-flex h-5 w-6 items-center justify-center rounded border text-[11px] font-bold tabular-nums shrink-0 ${getRankBadgeClass(
                       idx,
                     )}`}
                   >
@@ -133,7 +133,7 @@ export function Leaderboard({
                     >
                       {prov.province}
                     </div>
-                    <div className="text-[10px] text-slate-400 truncate">{prov.region}</div>
+                    <div className="text-[11px] text-slate-400 truncate">{prov.region}</div>
                   </div>
                 </div>
                 <span
@@ -145,7 +145,7 @@ export function Leaderboard({
                   ) : isPopReal && prov.stats ? (
                     <>
                       {formatPopulationVi(prov.stats.population, true)}
-                      <span className="block text-[9px] font-normal text-slate-400">
+                      <span className="block text-[11px] font-normal text-slate-400">
                         {prov.stats.popSharePct}% VN
                       </span>
                     </>

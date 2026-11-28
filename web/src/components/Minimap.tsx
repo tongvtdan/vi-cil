@@ -125,7 +125,7 @@ export function Minimap({
         type="button"
         onClick={() => setCollapsed((v) => !v)}
         className={`absolute right-1 top-1 z-10 rounded border border-[#8e7645]/70 bg-[#121a24]/85 p-1 text-[#f3dca0] transition-opacity cursor-pointer ${
-          collapsed ? 'opacity-100 static m-1 inline-flex items-center gap-1 px-2 text-[10px]' : 'opacity-0 group-hover:opacity-100'
+          collapsed ? 'opacity-100 static m-1 inline-flex items-center gap-1 px-2 text-[11px]' : 'opacity-0 group-hover:opacity-100'
         }`}
         aria-label={collapsed ? 'Mở bản đồ thu nhỏ' : 'Thu gọn bản đồ thu nhỏ'}
         title={collapsed ? 'Mở bản đồ thu nhỏ' : 'Thu gọn'}

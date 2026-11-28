@@ -270,7 +270,7 @@ export function ProvinceCompare({
                     <button
                       type="button"
                       onClick={() => setProvAName(homeProvince)}
-                      className="rounded border border-emerald-400/50 bg-[#0b1116] px-2 py-0.5 text-[10px] font-semibold text-emerald-300 hover:bg-emerald-950/70 cursor-pointer"
+                      className="rounded border border-emerald-400/50 bg-[#0b1116] px-2 py-0.5 text-[11px] font-semibold text-emerald-300 hover:bg-emerald-950/70 cursor-pointer"
                     >
                       Đặt làm Tỉnh 1
                     </button>
@@ -329,7 +329,7 @@ export function ProvinceCompare({
                     <div className="flex items-start justify-between gap-2">
                       <div>
                         <div className="text-sm font-bold text-[#f6e3a1]">{prov.province}</div>
-                        <div className="text-[11px] text-slate-400">{prov.region}</div>
+                        <div className="text-xs text-slate-400">{prov.region}</div>
                       </div>
                       <button
                         type="button"
@@ -337,13 +337,13 @@ export function ProvinceCompare({
                           onFlyProvince(prov.province);
                           onClose();
                         }}
-                        className="inline-flex items-center gap-1 rounded border border-[#d4af37]/40 bg-[#0b1116] px-2 py-1 text-[10px] text-[#f3dca0] hover:border-[#d4af37] cursor-pointer shrink-0"
+                        className="inline-flex items-center gap-1 rounded border border-[#d4af37]/40 bg-[#0b1116] px-2 py-1 text-[11px] text-[#f3dca0] hover:border-[#d4af37] cursor-pointer shrink-0"
                       >
                         <Navigation className="h-3 w-3 text-[#d4af37]" />
                         <span>Xem bản đồ</span>
                       </button>
                     </div>
-                    <div className="text-[11px] text-slate-300">
+                    <div className="text-xs text-slate-300">
                       {prov.stats ? (
                         <>
                           Dân số: <strong className="text-amber-300">{formatPopulationVi(prov.stats.population)}</strong> ({prov.stats.popSharePct}% VN)
@@ -365,7 +365,7 @@ export function ProvinceCompare({
               {/* Real GSO Stats Head-to-Head */}
               {provA.stats && provB.stats && (
                 <div className="rounded-lg border border-[#d4af37]/35 bg-[#0b1116]/75 p-3 space-y-2">
-                  <p className="text-[10px] font-bold uppercase tracking-wider text-[#f3dca0]">
+                  <p className="text-[11px] font-bold uppercase tracking-wider text-[#f3dca0]">
                     Số liệu Thực tế (GSO)
                   </p>
                   <div className="divide-y divide-slate-800/80 text-xs">
@@ -438,7 +438,7 @@ export function ProvinceCompare({
                         >
                           {row.aText}
                         </span>
-                        <span className="text-[11px] text-slate-400 text-center">{row.label}</span>
+                        <span className="text-xs text-slate-400 text-center">{row.label}</span>
                         <span
                           className={`font-semibold tabular-nums text-right ${
                             row.bVal > row.aVal ? 'text-[#f6e3a1]' : 'text-slate-300'
@@ -454,7 +454,7 @@ export function ProvinceCompare({
 
               {/* 5 Yield Bars Comparison */}
               <div className="space-y-3 rounded-lg border border-slate-800 bg-[#0b1116]/65 p-3">
-                <p className="text-[10px] uppercase tracking-wider text-slate-400">
+                <p className="text-[11px] uppercase tracking-wider text-slate-400">
                   So sánh điểm các chỉ số (0–100)
                 </p>
                 {YIELD_KEYS.map((key: YieldKey) => {
@@ -475,17 +475,17 @@ export function ProvinceCompare({
                           }`}
                         >
                           {valA}{' '}
-                          <span className="text-[10px] font-normal text-slate-400">
+                          <span className="text-[11px] font-normal text-slate-400">
                             (#{provA.ranks[key]}/{provinces.length})
                           </span>
                         </span>
-                        <span className="text-[11px] font-medium text-slate-200">{label}</span>
+                        <span className="text-xs font-medium text-slate-200">{label}</span>
                         <span
                           className={`font-bold tabular-nums ${
                             winB ? 'text-[#f6e3a1]' : 'text-slate-300'
                           }`}
                         >
-                          <span className="text-[10px] font-normal text-slate-400">
+                          <span className="text-[11px] font-normal text-slate-400">
                             (#{provB.ranks[key]}/{provinces.length})
                           </span>{' '}
                           {valB}
@@ -526,14 +526,14 @@ export function ProvinceCompare({
                     key={`${prov.province}-feats-${idx}`}
                     className="rounded-lg border border-slate-800 bg-[#1a242d]/60 p-2.5"
                   >
-                    <p className="text-[10px] uppercase tracking-wider text-slate-400 mb-1.5">
+                    <p className="text-[11px] uppercase tracking-wider text-slate-400 mb-1.5">
                       Công trình tiêu biểu · {prov.province}
                     </p>
                     <div className="flex flex-wrap gap-1">
                       {prov.topFeatures.slice(0, 4).map((feat) => (
                         <span
                           key={feat}
-                          className="rounded border border-slate-700 bg-[#0b1116]/85 px-1.5 py-0.5 text-[10px] text-slate-200"
+                          className="rounded border border-slate-700 bg-[#0b1116]/85 px-1.5 py-0.5 text-[11px] text-slate-200"
                         >
                           {feat}
                         </span>
@@ -618,12 +618,12 @@ export function ProvinceCompare({
                       className="rounded-lg border border-slate-700/80 bg-[#1a242d]/85 p-3 space-y-1"
                     >
                       <div className="text-xs font-bold text-[#f6e3a1]">{reg.region}</div>
-                      <div className="text-[11px] text-slate-300">
+                      <div className="text-xs text-slate-300">
                         <strong>{reg.provinceCount}</strong> tỉnh/thành ·{' '}
                         <strong>{reg.hexCount.toLocaleString('vi-VN')}</strong> ô bản đồ
                       </div>
                       {reg.population !== undefined && reg.areaKm2 !== undefined && (
-                        <div className="text-[11px] text-slate-200 space-y-0.5">
+                        <div className="text-xs text-slate-200 space-y-0.5">
                           <div>
                             Dân số: <strong className="text-amber-300">{formatPopulationVi(reg.population)}</strong>
                             {reg.popSharePct !== undefined ? ` (${reg.popSharePct}% VN)` : ''}
@@ -635,7 +635,7 @@ export function ProvinceCompare({
                           </div>
                         </div>
                       )}
-                      <div className="text-[11px] text-emerald-300">
+                      <div className="text-xs text-emerald-300">
                         Độ cao trung bình: <strong>{reg.avgElev} m</strong>
                       </div>
                     </div>
@@ -663,7 +663,7 @@ export function ProvinceCompare({
                           >
                             {valA}
                           </span>
-                          <span className="text-[11px] font-medium text-slate-200">{label}</span>
+                          <span className="text-xs font-medium text-slate-200">{label}</span>
                           <span
                             className={`font-bold tabular-nums ${
                               winB ? 'text-[#f6e3a1]' : 'text-slate-300'
@@ -710,26 +710,26 @@ export function ProvinceCompare({
                         className="rounded-lg border border-slate-700/80 bg-[#1a242d]/70 p-3 space-y-2"
                       >
                         <h4 className="text-xs font-bold text-[#f6e3a1]">{reg.region}</h4>
-                        <p className="text-[11px] leading-relaxed text-slate-300">
+                        <p className="text-xs leading-relaxed text-slate-300">
                           {profile.summary}
                         </p>
                         <div className="space-y-1">
-                          <p className="inline-flex items-center gap-1 text-[10px] font-bold uppercase text-emerald-300">
+                          <p className="inline-flex items-center gap-1 text-[11px] font-bold uppercase text-emerald-300">
                             <Sparkles className="h-3 w-3" />
                             Thế mạnh nổi bật
                           </p>
-                          <ul className="list-disc pl-4 space-y-0.5 text-[10px] text-slate-200">
+                          <ul className="list-disc pl-4 space-y-0.5 text-[11px] text-slate-200">
                             {profile.strengths.map((s) => (
                               <li key={s}>{s}</li>
                             ))}
                           </ul>
                         </div>
                         <div className="space-y-1">
-                          <p className="inline-flex items-center gap-1 text-[10px] font-bold uppercase text-amber-300">
+                          <p className="inline-flex items-center gap-1 text-[11px] font-bold uppercase text-amber-300">
                             <AlertTriangle className="h-3 w-3" />
                             Hạn chế &amp; Thiên tai
                           </p>
-                          <ul className="list-disc pl-4 space-y-0.5 text-[10px] text-slate-300">
+                          <ul className="list-disc pl-4 space-y-0.5 text-[11px] text-slate-300">
                             {profile.challenges.map((c) => (
                               <li key={c}>{c}</li>
                             ))}

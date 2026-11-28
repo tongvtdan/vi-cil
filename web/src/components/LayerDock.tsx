@@ -120,7 +120,7 @@ export function LayerDock({
           ref={popoverRef}
           className="absolute bottom-full left-0 mb-2 z-40 w-56 rounded-md border border-[#8e7645] bg-[#121a24]/98 p-2.5 shadow-2xl backdrop-blur-md space-y-2.5"
         >
-          <p className="text-[10px] font-semibold uppercase tracking-wider text-[#f3dca0]">
+          <p className="text-[11px] font-semibold uppercase tracking-wider text-[#f3dca0]">
             Lớp hiển thị
           </p>
           <div className="space-y-1.5 text-xs">
@@ -192,7 +192,7 @@ export function LayerDock({
           </div>
 
           <div className="border-t border-[#8e7645]/35 pt-2 space-y-1">
-            <p className="text-[10px] font-semibold uppercase tracking-wider text-[#f3dca0] mb-1">
+            <p className="text-[11px] font-semibold uppercase tracking-wider text-[#f3dca0] mb-1">
               Định vị nhanh
             </p>
             <button
@@ -232,7 +232,7 @@ export function LayerDock({
         </div>
       )}
 
-      <div className="relative flex items-center gap-1 rounded-md border border-[#8e7645] bg-[#121a24]/95 p-1 shadow-[0_6px_24px_rgba(0,0,0,0.68)] backdrop-blur-md overflow-x-auto md:overflow-visible [scrollbar-width:none] [&::-webkit-scrollbar]:hidden">
+      <div className="relative flex items-center gap-1 rounded-md border border-[#8e7645] bg-[#121a24]/95 p-1 shadow-[0_6px_24px_rgba(0,0,0,0.68)] backdrop-blur-md overflow-x-auto [scrollbar-width:none] [&::-webkit-scrollbar]:hidden">
         {/* Resources / Infra toggle */}
         <button
           type="button"
@@ -280,7 +280,7 @@ export function LayerDock({
           >
             <MapIcon className="h-3.5 w-3.5 text-[#d4af37]" />
             <span className={inspectorOpen ? 'hidden 2xl:inline' : 'hidden xl:inline'}>Bản đồ</span>
-            <span className="rounded-full bg-[#c9a44c] px-1.5 text-[10px] font-bold text-[#111822] tabular-nums">
+            <span className="rounded-full bg-[#c9a44c] px-1.5 text-[11px] font-bold text-[#111822] tabular-nums">
               {activeMapCount}
             </span>
           </button>

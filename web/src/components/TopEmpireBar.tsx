@@ -394,7 +394,7 @@ export function TopEmpireBar({
           {/* Pill Search */}
           <div
             ref={searchContainerRef}
-            className="relative flex-1 sm:flex-initial min-w-0 max-w-[128px] sm:max-w-none sm:w-48 lg:w-52 xl:w-56"
+            className="relative flex-1 sm:flex-initial min-w-0 max-w-[128px] sm:max-w-none sm:w-48 sm:min-w-[9rem] lg:w-52 xl:w-56"
           >
             <Search className="pointer-events-none absolute left-2 sm:left-2.5 top-1/2 h-3 w-3 -translate-y-1/2 text-slate-400" />
             <input
@@ -462,7 +462,7 @@ export function TopEmpireBar({
                 <X className="h-3 w-3" />
               </button>
             ) : (
-              <span className="pointer-events-none hidden sm:flex absolute right-2 top-1/2 -translate-y-1/2 h-4 w-4 items-center justify-center rounded border border-slate-700 bg-[#141d24] text-[9px] font-mono text-slate-400">
+              <span className="pointer-events-none hidden sm:flex absolute right-2 top-1/2 -translate-y-1/2 h-4 w-4 items-center justify-center rounded border border-slate-700 bg-[#141d24] text-[11px] font-mono text-slate-400">
                 /
               </span>
             )}
@@ -479,7 +479,7 @@ export function TopEmpireBar({
                 ) : (
                   <>
                     {results.provs.length > 0 && (
-                      <p className="px-2 pt-1 pb-0.5 text-[10px] font-semibold uppercase tracking-wider text-slate-400">
+                      <p className="px-2 pt-1 pb-0.5 text-[11px] font-semibold uppercase tracking-wider text-slate-400">
                         Tỉnh / Thành phố
                       </p>
                     )}
@@ -504,18 +504,18 @@ export function TopEmpireBar({
                           <div className="min-w-0">
                             <div className="font-medium text-[#f3dca0] truncate">{p.province}</div>
                             {p.mergedFrom && p.mergedFrom.length > 1 && (
-                              <div className="text-[10px] text-slate-400 truncate">
+                              <div className="text-[11px] text-slate-400 truncate">
                                 Gồm: {p.mergedFrom.join(', ')}
                               </div>
                             )}
                           </div>
-                          <span className="shrink-0 text-[10px] text-slate-400">{p.region}</span>
+                          <span className="shrink-0 text-[11px] text-slate-400">{p.region}</span>
                         </button>
                       );
                     })}
 
                     {results.sites.length > 0 && (
-                      <p className="px-2 pt-1.5 pb-0.5 text-[10px] font-semibold uppercase tracking-wider text-emerald-400/90">
+                      <p className="px-2 pt-1.5 pb-0.5 text-[11px] font-semibold uppercase tracking-wider text-emerald-400/90">
                         Di tích Lịch sử
                       </p>
                     )}
@@ -539,17 +539,17 @@ export function TopEmpireBar({
                         >
                           <div className="min-w-0">
                             <div className="truncate font-medium text-amber-200">{s.name}</div>
-                            <div className="text-[10px] text-slate-400 truncate">
+                            <div className="text-[11px] text-slate-400 truncate">
                               {s.archipelago ?? siteProv} · {s.yearLabel}
                             </div>
                           </div>
-                          <span className="shrink-0 text-[10px] text-emerald-300">Di tích</span>
+                          <span className="shrink-0 text-[11px] text-emerald-300">Di tích</span>
                         </button>
                       );
                     })}
 
                     {results.feats.length > 0 && (
-                      <p className="px-2 pt-1.5 pb-0.5 text-[10px] font-semibold uppercase tracking-wider text-sky-400/90">
+                      <p className="px-2 pt-1.5 pb-0.5 text-[11px] font-semibold uppercase tracking-wider text-sky-400/90">
                         Hạ tầng &amp; Địa danh
                       </p>
                     )}
@@ -572,7 +572,7 @@ export function TopEmpireBar({
                           }`}
                         >
                           <span className="truncate text-slate-100">{f.name}</span>
-                          <span className="shrink-0 text-[10px] text-slate-400">{f.province}</span>
+                          <span className="shrink-0 text-[11px] text-slate-400">{f.province}</span>
                         </button>
                       );
                     })}
@@ -595,7 +595,7 @@ export function TopEmpireBar({
             }`}
           >
             <Trophy className="h-3.5 w-3.5 text-[#d4af37] shrink-0" />
-            <span className="hidden md:inline">Xếp hạng</span>
+            <span className="hidden xl:inline">Xếp hạng</span>
           </button>
 
           {/* Admin Mode Switcher: 34 tỉnh (2025) vs 63 tỉnh (trước 2025) */}
@@ -632,7 +632,7 @@ export function TopEmpireBar({
             }`}
           >
             <GraduationCap className="h-3.5 w-3.5 text-[#d4af37] shrink-0" />
-            <span className="hidden lg:inline">
+            <span className="hidden xl:inline">
               {appMode === 'explorer' ? 'Học sinh' : 'Chuyên sâu'}
             </span>
           </button>
@@ -650,8 +650,8 @@ export function TopEmpireBar({
             }`}
           >
             <Award className="h-3.5 w-3.5 text-[#d4af37] shrink-0" />
-            <span className="hidden lg:inline">Nhiệm vụ</span>
-            <span className="hidden md:inline rounded bg-[#0a1017]/90 px-1 text-[10px] text-[#f3dca0] tabular-nums">
+            <span className="hidden xl:inline">Nhiệm vụ</span>
+            <span className="hidden md:inline rounded bg-[#0a1017]/90 px-1 text-[11px] text-[#f3dca0] tabular-nums">
               {completedQuestsCount}/{totalQuestsCount}
             </span>
           </button>
@@ -665,7 +665,7 @@ export function TopEmpireBar({
             className="inline-flex h-7 min-w-7 items-center justify-center gap-1 px-1.5 rounded border border-[#7a6439] bg-[#17212d] text-[#f3dca0] hover:border-[#d4af37] cursor-pointer shrink-0"
           >
             <Scale className="h-3.5 w-3.5 text-[#d4af37]" />
-            <span className="hidden lg:inline text-[11px] font-medium">So sánh</span>
+            <span className="hidden xl:inline text-[11px] font-medium">So sánh</span>
           </button>
 
           {/* Almanac */}
@@ -676,7 +676,7 @@ export function TopEmpireBar({
             className="inline-flex h-7 items-center gap-1 rounded border border-[#7a6439] bg-[#17212d] px-1.5 sm:px-2 text-[11px] font-medium whitespace-nowrap text-[#f3dca0] hover:border-[#d4af37] cursor-pointer shrink-0"
           >
             <BookOpen className="h-3.5 w-3.5 text-[#d4af37] shrink-0" />
-            <span className="hidden lg:inline">Cẩm nang</span>
+            <span className="hidden xl:inline">Cẩm nang</span>
           </button>
 
           {/* Share URL */}

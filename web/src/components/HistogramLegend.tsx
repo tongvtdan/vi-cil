@@ -121,7 +121,7 @@ export function HistogramLegend({
           <BarChart3 className="h-3.5 w-3.5 text-[#d4af37]" />
           <span>Phân bố</span>
           {lockedRange && (
-            <span className="rounded bg-[#d4af37]/20 px-1.5 py-0.5 text-[10px] text-[#f6e3a1] tabular-nums">
+            <span className="rounded bg-[#d4af37]/20 px-1.5 py-0.5 text-[11px] text-[#f6e3a1] tabular-nums">
               {activeLayer === 'elevation'
                 ? `${scoreToElevationLabel(lockedRange[0])}–${scoreToElevationLabel(lockedRange[1])}`
                 : `${lockedRange[0]}–${lockedRange[1]}`}
@@ -150,7 +150,7 @@ export function HistogramLegend({
             <button
               type="button"
               onClick={() => onLockedRangeChange(null)}
-              className="inline-flex items-center gap-0.5 rounded border border-[#d4af37]/40 bg-[#0b1116]/80 px-1.5 py-0.5 text-[10px] text-[#f6e3a1] hover:border-[#d4af37] cursor-pointer"
+              className="inline-flex items-center gap-0.5 rounded border border-[#d4af37]/40 bg-[#0b1116]/80 px-1.5 py-0.5 text-[11px] text-[#f6e3a1] hover:border-[#d4af37] cursor-pointer"
             >
               <X className="h-2.5 w-2.5" />
               <span>Xóa lọc</span>
@@ -182,7 +182,7 @@ export function HistogramLegend({
               </span>
             </>
           ) : (
-            <span className="text-[10px] text-slate-400">
+            <span className="text-[11px] text-slate-400">
               {activeLayer === 'elevation'
                 ? 'Rê chuột hoặc kéo chọn đai độ cao để lọc'
                 : 'Rê chuột hoặc kéo chọn khoảng điểm để lọc'}
@@ -261,7 +261,7 @@ export function HistogramLegend({
 
         {/* Scale ticks */}
         {activeLayer === 'elevation' ? (
-          <div className="flex justify-between text-[10px] text-slate-400 tabular-nums px-0.5">
+          <div className="flex justify-between text-[11px] text-slate-400 tabular-nums px-0.5">
             <span>0m</span>
             <span>50m</span>
             <span>200m</span>
@@ -269,7 +269,7 @@ export function HistogramLegend({
             <span>1000m+</span>
           </div>
         ) : (
-          <div className="flex justify-between text-[10px] text-slate-400 tabular-nums px-0.5">
+          <div className="flex justify-between text-[11px] text-slate-400 tabular-nums px-0.5">
             <span>0</span>
             <span>25</span>
             <span>50</span>
@@ -279,7 +279,7 @@ export function HistogramLegend({
         )}
 
         {/* Quick National Stats */}
-        <div className="grid grid-cols-2 gap-1.5 border-t border-[#d4af37]/20 pt-2 text-[10px]">
+        <div className="grid grid-cols-2 gap-1.5 border-t border-[#d4af37]/20 pt-2 text-[11px]">
           <div className="rounded-md bg-[#0b1116]/70 px-2 py-1">
             <span className="text-slate-400 block">
               {activeLayer === 'elevation' ? 'Địa hình > 200 m' : 'Tổng ô lục giác'}

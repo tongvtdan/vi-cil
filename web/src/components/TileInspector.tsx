@@ -191,7 +191,7 @@ export function TileInspector({
         {/* Header */}
         <div className="flex items-start justify-between gap-2">
           <div className="min-w-0">
-            <p className="text-[10px] uppercase tracking-[0.18em] text-[#d4af37]">
+            <p className="text-[11px] uppercase tracking-[0.18em] text-[#d4af37]">
               {selectedSite
                 ? 'Di tích Lịch sử & Văn hóa'
                 : tile
@@ -203,7 +203,7 @@ export function TileInspector({
                 {provinceName}
               </h2>
               {isHome && (
-                <span className="inline-flex items-center gap-1 rounded-full border border-emerald-400/60 bg-emerald-950/70 px-2 py-0.5 text-[10px] font-semibold text-emerald-300">
+                <span className="inline-flex items-center gap-1 rounded-full border border-emerald-400/60 bg-emerald-950/70 px-2 py-0.5 text-[11px] font-semibold text-emerald-300">
                   <Home className="h-2.5 w-2.5" />
                   Địa phương em
                 </span>
@@ -211,12 +211,12 @@ export function TileInspector({
             </div>
             {regionName && <p className="text-xs text-slate-300">{regionName}</p>}
             {provinceSummary?.mergedFrom && provinceSummary.mergedFrom.length > 1 && (
-              <p className="text-[10px] text-amber-200/85 mt-0.5">
+              <p className="text-[11px] text-amber-200/85 mt-0.5">
                 Hợp nhất (NQ 202/2025): {provinceSummary.mergedFrom.join(' + ')}
               </p>
             )}
             {tile?.oldProvince && tile.oldProvince !== provinceName && (
-              <p className="text-[10px] text-slate-400 mt-0.5">
+              <p className="text-[11px] text-slate-400 mt-0.5">
                 Địa bàn trước 2025: {tile.oldProvince}
               </p>
             )}
@@ -262,29 +262,29 @@ export function TileInspector({
                   {selectedSite.name}
                 </h3>
               </div>
-              <span className="rounded bg-[#d4af37]/20 px-1.5 py-0.5 text-[10px] font-bold text-[#f6e3a1] shrink-0">
+              <span className="rounded bg-[#d4af37]/20 px-1.5 py-0.5 text-[11px] font-bold text-[#f6e3a1] shrink-0">
                 {selectedSite.yearLabel}
               </span>
             </div>
 
             <div className="flex flex-wrap gap-1">
               <span
-                className="rounded px-1.5 py-0.5 text-[9px] font-semibold bg-[#0b1116]"
+                className="rounded px-1.5 py-0.5 text-[11px] font-semibold bg-[#0b1116]"
                 style={{ color: ERA_META[selectedSite.era].accent }}
               >
                 {ERA_META[selectedSite.era].shortLabel}
               </span>
-              <span className="rounded bg-[#0b1116] px-1.5 py-0.5 text-[9px] text-slate-300">
+              <span className="rounded bg-[#0b1116] px-1.5 py-0.5 text-[11px] text-slate-300">
                 {CATEGORY_LABELS_VI[selectedSite.category]}
               </span>
-              <span className="rounded border border-emerald-500/35 bg-emerald-950/60 px-1.5 py-0.5 text-[9px] text-emerald-300">
+              <span className="rounded border border-emerald-500/35 bg-emerald-950/60 px-1.5 py-0.5 text-[11px] text-emerald-300">
                 {selectedSite.curriculumTag}
               </span>
             </div>
 
-            <p className="text-[11px] leading-relaxed text-slate-200">{selectedSite.summary}</p>
+            <p className="text-xs leading-relaxed text-slate-200">{selectedSite.summary}</p>
 
-            <div className="rounded border border-amber-500/35 bg-[#0b1116]/75 px-2.5 py-1.5 text-[10px] leading-relaxed text-amber-200">
+            <div className="rounded border border-amber-500/35 bg-[#0b1116]/75 px-2.5 py-1.5 text-[11px] leading-relaxed text-amber-200">
               <span className="font-semibold inline-flex items-center gap-1 text-[#f6e3a1]">
                 <Compass className="h-3 w-3 text-[#d4af37]" />
                 Góc nhìn Địa lí – Lịch sử:
@@ -306,37 +306,37 @@ export function TileInspector({
         {provinceSummary?.stats && (
           <div className="rounded-lg border border-[#d4af37]/45 bg-gradient-to-b from-[#1a242d] to-[#131b23] p-3 space-y-2.5">
             <div className="flex items-center justify-between gap-2">
-              <p className="text-[10px] font-bold uppercase tracking-wider text-[#f3dca0]">
+              <p className="text-[11px] font-bold uppercase tracking-wider text-[#f3dca0]">
                 Số liệu Thực tế (GSO)
               </p>
-              <span className="text-[10px] text-slate-400">
+              <span className="text-[11px] text-slate-400">
                 {provinceSummary.province} · {adminMode === '34' ? '34 tỉnh' : '63 tỉnh'}
               </span>
             </div>
 
             <div className="grid grid-cols-2 gap-2 text-xs">
               <div className="rounded-md border border-slate-700/70 bg-[#0b1116]/75 px-2.5 py-2">
-                <span className="text-[10px] text-slate-400 block">Dân số</span>
+                <span className="text-[11px] text-slate-400 block">Dân số</span>
                 <span className="text-sm font-bold text-amber-300 tabular-nums">
                   {formatPopulationVi(provinceSummary.stats.population)}
                 </span>
-                <span className="block text-[10px] text-slate-300 tabular-nums mt-0.5">
+                <span className="block text-[11px] text-slate-300 tabular-nums mt-0.5">
                   {provinceSummary.stats.popSharePct}% cả nước · hạng {provinceSummary.stats.popRank}/{totalProvinces}
                 </span>
               </div>
 
               <div className="rounded-md border border-slate-700/70 bg-[#0b1116]/75 px-2.5 py-2">
-                <span className="text-[10px] text-slate-400 block">Diện tích</span>
+                <span className="text-[11px] text-slate-400 block">Diện tích</span>
                 <span className="text-sm font-bold text-emerald-300 tabular-nums">
                   {formatAreaVi(provinceSummary.stats.areaKm2)}
                 </span>
-                <span className="block text-[10px] text-slate-300 tabular-nums mt-0.5">
+                <span className="block text-[11px] text-slate-300 tabular-nums mt-0.5">
                   {provinceSummary.stats.areaSharePct}% cả nước · hạng {provinceSummary.stats.areaRank}/{totalProvinces}
                 </span>
               </div>
 
               <div className="rounded-md border border-slate-700/70 bg-[#0b1116]/75 px-2.5 py-1.5">
-                <span className="text-[10px] text-slate-400 block">Mật độ dân số</span>
+                <span className="text-[11px] text-slate-400 block">Mật độ dân số</span>
                 <span className="font-semibold text-slate-100 tabular-nums">
                   {formatDensityVi(provinceSummary.stats.densityKm2)}
                 </span>
@@ -344,7 +344,7 @@ export function TileInspector({
 
               {provinceSummary.stats.urbanRatePct !== undefined && (
                 <div className="rounded-md border border-slate-700/70 bg-[#0b1116]/75 px-2.5 py-1.5">
-                  <span className="text-[10px] text-slate-400 block">Tỷ lệ đô thị hóa</span>
+                  <span className="text-[11px] text-slate-400 block">Tỷ lệ đô thị hóa</span>
                   <span className="font-semibold text-cyan-300 tabular-nums">
                     {provinceSummary.stats.urbanRatePct}% dân thành thị
                   </span>
@@ -353,12 +353,12 @@ export function TileInspector({
 
               {provinceSummary.stats.grdpPerCapitaUsd !== undefined && (
                 <div className="rounded-md border border-slate-700/70 bg-[#0b1116]/75 px-2.5 py-1.5">
-                  <span className="text-[10px] text-slate-400 block">Thu nhập bình quân (GRDP/người)</span>
+                  <span className="text-[11px] text-slate-400 block">Thu nhập bình quân (GRDP/người)</span>
                   <span className="font-semibold text-[#f6e3a1] tabular-nums">
                     ${provinceSummary.stats.grdpPerCapitaUsd.toLocaleString('en-US')}/năm
                   </span>
                   {provinceSummary.stats.grdpSharePct !== undefined && (
-                    <span className="block text-[10px] text-slate-400 tabular-nums">
+                    <span className="block text-[11px] text-slate-400 tabular-nums">
                       Chiếm {provinceSummary.stats.grdpSharePct}% tổng GRDP cả nước
                       {provinceSummary.stats.grdpPerCapitaRank
                         ? ` · hạng ${provinceSummary.stats.grdpPerCapitaRank}`
@@ -370,7 +370,7 @@ export function TileInspector({
 
               {provinceSummary.stats.hdi !== undefined && (
                 <div className="rounded-md border border-slate-700/70 bg-[#0b1116]/75 px-2.5 py-1.5">
-                  <span className="text-[10px] text-slate-400 block">Phát triển con người (HDI)</span>
+                  <span className="text-[11px] text-slate-400 block">Phát triển con người (HDI)</span>
                   <span className="font-semibold text-violet-300 tabular-nums">
                     {provinceSummary.stats.hdi.toFixed(3)}
                     {provinceSummary.stats.hdiRank ? ` (#${provinceSummary.stats.hdiRank}/${totalProvinces})` : ''}
@@ -386,13 +386,13 @@ export function TileInspector({
           {tile ? (
             <>
               <div className="rounded-lg border border-slate-700/70 bg-[#1a242d] px-2.5 py-2">
-                <span className="text-[10px] uppercase text-slate-400 block">Địa hình</span>
+                <span className="text-[11px] uppercase text-slate-400 block">Địa hình</span>
                 <span className="font-medium text-slate-100">
                   {TERRAIN_LABELS_VI[tile.terrain] ?? tile.terrain}
                 </span>
               </div>
               <div className="rounded-lg border border-slate-700/70 bg-[#1a242d] px-2.5 py-2">
-                <span className="text-[10px] uppercase text-slate-400 block">Độ cao</span>
+                <span className="text-[11px] uppercase text-slate-400 block">Độ cao</span>
                 <span className="inline-flex items-center gap-1 font-medium text-slate-100">
                   <Mountain className="h-3 w-3 text-[#d4af37]" />
                   {tile.elev} m
@@ -403,14 +403,14 @@ export function TileInspector({
             provinceSummary && (
               <>
                 <div className="rounded-lg border border-slate-700/70 bg-[#1a242d] px-2.5 py-2">
-                  <span className="text-[10px] uppercase text-slate-400 block">Phạm vi trên bản đồ</span>
+                  <span className="text-[11px] uppercase text-slate-400 block">Phạm vi trên bản đồ</span>
                   <span className="font-medium text-slate-100">
                     khoảng {(provinceSummary.hexCount * 36).toLocaleString('vi-VN')} km²
                   </span>
                 </div>
                 <div className="rounded-lg border border-slate-700/70 bg-[#1a242d] px-2.5 py-2">
-                  <span className="text-[10px] uppercase text-slate-400 block">Tọa độ trung tâm</span>
-                  <span className="font-mono text-[11px] text-slate-200">
+                  <span className="text-[11px] uppercase text-slate-400 block">Tọa độ trung tâm</span>
+                  <span className="font-mono text-xs text-slate-200">
                     {provinceSummary.center[0].toFixed(2)}°N, {provinceSummary.center[1].toFixed(2)}°E
                   </span>
                 </div>
@@ -421,10 +421,10 @@ export function TileInspector({
 
         {/* 5-Column Civ Yield Grid with National Rank */}
         <div>
-          <p className="text-[10px] uppercase tracking-wider text-slate-400 mb-0.5">
+          <p className="text-[11px] uppercase tracking-wider text-slate-400 mb-0.5">
             Điểm theo từng chỉ số (0–100) {provinceSummary ? '· Thứ hạng cả nước' : ''}
           </p>
-          <p className="text-[10px] text-slate-400 mb-2">
+          <p className="text-[11px] text-slate-400 mb-2">
             Điểm càng gần 100 thì chỉ số càng nổi bật so với cả nước. ▲▼ là chênh lệch so với mức trung bình cả nước. Đây là điểm tương đối để tô màu bản đồ, không phải số liệu tuyệt đối.
           </p>
           <div className="grid grid-cols-5 gap-1.5">
@@ -440,7 +440,7 @@ export function TileInspector({
                   key={key}
                   className="rounded-lg border border-slate-700/80 bg-[#1a242d] px-1 py-2 text-center"
                 >
-                  <div className="text-[10px] text-slate-300 truncate">{shortLabel}</div>
+                  <div className="text-[11px] leading-tight text-slate-300 min-h-[1.75rem] flex items-center justify-center break-words">{shortLabel}</div>
                   <div
                     className="text-sm font-bold tabular-nums mt-0.5"
                     style={{ color: meta.accent }}
@@ -449,14 +449,14 @@ export function TileInspector({
                   </div>
                   <div
                     title="So với mức trung bình cả nước"
-                    className={`text-[9px] tabular-nums ${
+                    className={`text-[11px] tabular-nums ${
                       delta >= 0 ? 'text-emerald-400' : 'text-rose-400'
                     }`}
                   >
                     {delta >= 0 ? `▲+${delta}` : `▼${delta}`}
                   </div>
                   {rank !== undefined && (
-                    <div className="text-[9px] text-slate-400 mt-0.5">
+                    <div className="text-[11px] text-slate-400 mt-0.5">
                       hạng {rank}/{totalProvinces}
                     </div>
                   )}
@@ -475,7 +475,7 @@ export function TileInspector({
             const val = displayYields[key];
             return (
               <div key={key}>
-                <div className="flex justify-between text-[11px] mb-1">
+                <div className="flex justify-between text-xs mb-1">
                   <span className="text-slate-200">{barLabel}</span>
                   <span className="font-semibold tabular-nums" style={{ color: meta.accent }}>
                     {val}/100
@@ -499,7 +499,7 @@ export function TileInspector({
               <Lightbulb className="h-3.5 w-3.5 text-[#d4af37] shrink-0" />
               <span>Vì sao vùng này đạt điểm này?</span>
             </div>
-            <ul className="space-y-1 text-[11px] leading-relaxed text-slate-200">
+            <ul className="space-y-1 text-xs leading-relaxed text-slate-200">
               {buildCausalReasons(tile, provinceSummary, displayYields, regionName).map(
                 (reason, idx) => (
                   <li key={idx} className="flex items-start gap-1.5">
@@ -515,7 +515,7 @@ export function TileInspector({
         {/* Real infrastructure features in tile */}
         {tile && (
           <div>
-            <p className="text-[10px] uppercase tracking-wider text-slate-400 mb-1.5">
+            <p className="text-[11px] uppercase tracking-wider text-slate-400 mb-1.5">
               Hạ tầng thực tế trong ô lục giác
             </p>
             {tile.features.length > 0 ? (
@@ -541,14 +541,14 @@ export function TileInspector({
         {/* Province Notable Features */}
         {provinceSummary && provinceSummary.topFeatures.length > 0 && (
           <div>
-            <p className="text-[10px] uppercase tracking-wider text-slate-400 mb-1.5">
+            <p className="text-[11px] uppercase tracking-wider text-slate-400 mb-1.5">
               Công trình tiêu biểu tại {provinceName}
             </p>
             <div className="flex flex-wrap gap-1.5">
               {provinceSummary.topFeatures.map((feat) => (
                 <span
                   key={feat}
-                  className="rounded-md border border-slate-700 bg-[#0b1116]/80 px-2 py-1 text-[11px] text-slate-200"
+                  className="rounded-md border border-slate-700 bg-[#0b1116]/80 px-2 py-1 text-xs text-slate-200"
                 >
                   {feat}
                 </span>
@@ -560,7 +560,7 @@ export function TileInspector({
         {/* Historical Sites in Province */}
         {provinceSites.length > 0 && (
           <div>
-            <p className="text-[10px] uppercase tracking-wider text-slate-400 mb-1.5">
+            <p className="text-[11px] uppercase tracking-wider text-slate-400 mb-1.5">
               Di tích lịch sử tại {provinceName}
             </p>
             <div className="flex flex-wrap gap-1.5">
@@ -571,7 +571,7 @@ export function TileInspector({
                     key={site.id}
                     type="button"
                     onClick={() => onSelectSite(site)}
-                    className={`inline-flex items-center gap-1 rounded-md border px-2 py-1 text-[11px] transition-colors cursor-pointer ${
+                    className={`inline-flex items-center gap-1 rounded-md border px-2 py-1 text-xs transition-colors cursor-pointer ${
                       active
                         ? 'border-[#f6e3a1] bg-[#d4af37]/20 text-[#f6e3a1]'
                         : 'border-[#d4af37]/35 bg-[#1a242d] text-amber-200 hover:border-[#d4af37]'
@@ -594,7 +594,7 @@ export function TileInspector({
           >
             <div className="flex items-start justify-between gap-2">
               <div className="min-w-0">
-                <p className="text-[10px] font-bold uppercase tracking-wider text-sky-300 flex items-center gap-1">
+                <p className="text-[11px] font-bold uppercase tracking-wider text-sky-300 flex items-center gap-1">
                   <Plane className="h-3 w-3 shrink-0" />
                   <span>Đề xuất Bay tới {flightPlan.targetName}</span>
                 </p>
@@ -602,7 +602,7 @@ export function TileInspector({
               <button
                 type="button"
                 onClick={onToggleFlightPlan}
-                className="text-[10px] text-slate-400 hover:text-white cursor-pointer shrink-0"
+                className="text-[11px] text-slate-400 hover:text-white cursor-pointer shrink-0"
               >
                 Ẩn
               </button>
@@ -612,11 +612,11 @@ export function TileInspector({
             <div className="rounded-md border border-[#d4af37]/45 bg-[#0b1116]/85 p-2.5 space-y-2">
               <div className="flex items-start justify-between gap-2">
                 <div className="min-w-0">
-                  <span className="text-[10px] uppercase tracking-wider text-slate-400 block">
+                  <span className="text-[11px] uppercase tracking-wider text-slate-400 block">
                     Sân bay gần nhất
                   </span>
                   <div className="flex items-center gap-1.5 flex-wrap mt-0.5">
-                    <span className="rounded bg-[#d4af37] px-1.5 py-0.5 text-[10px] font-extrabold text-[#111822] tracking-wider">
+                    <span className="rounded bg-[#d4af37] px-1.5 py-0.5 text-[11px] font-extrabold text-[#111822] tracking-wider">
                       {flightPlan.destination.iata}
                     </span>
                     <span className="text-xs font-bold text-[#f6e3a1]">
@@ -625,7 +625,7 @@ export function TileInspector({
                   </div>
                 </div>
                 <span
-                  className={`rounded px-1.5 py-0.5 text-[9px] font-semibold shrink-0 ${
+                  className={`rounded px-1.5 py-0.5 text-[11px] font-semibold shrink-0 ${
                     flightPlan.destination.international
                       ? 'bg-sky-500/20 text-sky-300 border border-sky-400/40'
                       : 'bg-slate-800 text-slate-300 border border-slate-700'
@@ -635,7 +635,7 @@ export function TileInspector({
                 </span>
               </div>
 
-              <p className="text-[11px] text-slate-300">
+              <p className="text-xs text-slate-300">
                 {flightPlan.lastMileKm < 15
                   ? 'Nằm ngay tại khu vực điểm đến'
                   : `Cách điểm đến ~${flightPlan.lastMileKm.toLocaleString('vi-VN')} km · hướng ${flightPlan.lastMileBearingVi}`}
@@ -645,7 +645,7 @@ export function TileInspector({
                 <button
                   type="button"
                   onClick={() => onZoomToAirport(flightPlan.destination)}
-                  className="inline-flex flex-1 items-center justify-center gap-1 rounded border border-[#d4af37]/45 bg-[#17212d] px-2 py-1 text-[10px] font-semibold text-[#f3dca0] hover:border-[#d4af37] hover:text-white cursor-pointer"
+                  className="inline-flex flex-1 items-center justify-center gap-1 rounded border border-[#d4af37]/45 bg-[#17212d] px-2 py-1 text-[11px] font-semibold text-[#f3dca0] hover:border-[#d4af37] hover:text-white cursor-pointer"
                 >
                   <LocateFixed className="h-3 w-3 text-[#d4af37]" />
                   <span>Phóng tới sân bay</span>
@@ -653,7 +653,7 @@ export function TileInspector({
                 <button
                   type="button"
                   onClick={onFitFlightCorridor}
-                  className="inline-flex flex-1 items-center justify-center gap-1 rounded border border-sky-400/45 bg-sky-950/50 px-2 py-1 text-[10px] font-semibold text-sky-200 hover:border-sky-300 hover:text-white cursor-pointer"
+                  className="inline-flex flex-1 items-center justify-center gap-1 rounded border border-sky-400/45 bg-sky-950/50 px-2 py-1 text-[11px] font-semibold text-sky-200 hover:border-sky-300 hover:text-white cursor-pointer"
                 >
                   <Route className="h-3 w-3 text-sky-300" />
                   <span>Toàn tuyến bay</span>
@@ -663,14 +663,14 @@ export function TileInspector({
 
             {/* Archipelago Sovereignty Note */}
             {flightPlan.archipelagoNote && (
-              <div className="rounded-md border border-amber-400/45 bg-amber-950/35 px-2.5 py-2 text-[11px] leading-relaxed text-amber-200">
+              <div className="rounded-md border border-amber-400/45 bg-amber-950/35 px-2.5 py-2 text-xs leading-relaxed text-amber-200">
                 {flightPlan.archipelagoNote}
               </div>
             )}
 
             {/* Suggested Origins */}
             <div className="space-y-1.5">
-              <p className="text-[10px] font-semibold uppercase tracking-wider text-slate-400">
+              <p className="text-[11px] font-semibold uppercase tracking-wider text-slate-400">
                 Đề xuất hướng bay (Chọn điểm xuất phát)
               </p>
               <div className="flex flex-wrap gap-1.5">
@@ -681,7 +681,7 @@ export function TileInspector({
                       key={ap.iata}
                       type="button"
                       onClick={() => onChangeFlightOrigin(ap.iata)}
-                      className={`inline-flex items-center gap-1 rounded-md border px-2 py-1 text-[10px] font-semibold transition-colors cursor-pointer ${
+                      className={`inline-flex items-center gap-1 rounded-md border px-2 py-1 text-[11px] font-semibold transition-colors cursor-pointer ${
                         active
                           ? 'border-sky-300 bg-sky-500/25 text-white'
                           : 'border-slate-700 bg-[#0b1116]/80 text-slate-300 hover:border-sky-400/60 hover:text-sky-200'
@@ -690,7 +690,7 @@ export function TileInspector({
                       <span className="font-mono font-bold text-sky-300">{ap.iata}</span>
                       <span>{ap.shortName}</span>
                       {ap.isHomeOrigin && (
-                        <span className="rounded bg-emerald-500/20 px-1 text-[9px] text-emerald-300 border border-emerald-400/35">
+                        <span className="rounded bg-emerald-500/20 px-1 text-[11px] text-emerald-300 border border-emerald-400/35">
                           Địa phương em
                         </span>
                       )}
@@ -703,7 +703,7 @@ export function TileInspector({
                 aria-label="Chọn sân bay xuất phát"
                 value={flightPlan.origin.iata}
                 onChange={(e) => onChangeFlightOrigin(e.target.value)}
-                className="w-full rounded-md border border-slate-700 bg-[#0b1116] px-2 py-1.5 text-[11px] text-slate-200 focus:border-sky-400 focus:outline-none"
+                className="w-full rounded-md border border-slate-700 bg-[#0b1116] px-2 py-1.5 text-xs text-slate-200 focus:border-sky-400 focus:outline-none"
               >
                 {VIETNAM_AIRPORTS.filter((ap) => ap.iata !== flightPlan.destination.iata).map(
                   (ap) => (
@@ -733,37 +733,37 @@ export function TileInspector({
 
               <div className="grid grid-cols-3 gap-1.5 text-center">
                 <div className="rounded border border-slate-800 bg-[#141d26] px-1.5 py-1.5">
-                  <span className="text-[9px] uppercase text-slate-400 block">Khoảng cách</span>
-                  <span className="text-[11px] font-bold text-slate-100 tabular-nums">
+                  <span className="text-[11px] uppercase text-slate-400 block">Khoảng cách</span>
+                  <span className="text-xs font-bold text-slate-100 tabular-nums">
                     {flightPlan.primaryRoute.distanceKm.toLocaleString('vi-VN')} km
                   </span>
                 </div>
                 <div className="rounded border border-slate-800 bg-[#141d26] px-1.5 py-1.5">
-                  <span className="text-[9px] uppercase text-slate-400 flex items-center justify-center gap-0.5">
+                  <span className="text-[11px] uppercase text-slate-400 flex items-center justify-center gap-0.5">
                     <Clock className="h-2.5 w-2.5 text-sky-300" />
                     Bay ước tính
                   </span>
-                  <span className="text-[11px] font-bold text-sky-200 tabular-nums">
+                  <span className="text-xs font-bold text-sky-200 tabular-nums">
                     ~{formatFlightDurationVi(flightPlan.primaryRoute.estimatedMinutes)}
                   </span>
                 </div>
                 <div className="rounded border border-slate-800 bg-[#141d26] px-1.5 py-1.5">
-                  <span className="text-[9px] uppercase text-slate-400 block">Hướng bay</span>
-                  <span className="text-[10px] font-bold text-[#f3dca0] tabular-nums">
+                  <span className="text-[11px] uppercase text-slate-400 block">Hướng bay</span>
+                  <span className="text-[11px] font-bold text-[#f3dca0] tabular-nums">
                     {flightPlan.primaryRoute.bearingVi} ({flightPlan.primaryRoute.bearingDeg}°)
                   </span>
                 </div>
               </div>
 
               {flightPlan.lastMileKm >= 15 && (
-                <p className="text-[10px] leading-relaxed text-amber-200/90">
+                <p className="text-[11px] leading-relaxed text-amber-200/90">
                   Hạ cánh tại {flightPlan.destination.shortName}, di chuyển tiếp ~
                   {flightPlan.lastMileKm.toLocaleString('vi-VN')} km hướng{' '}
                   {flightPlan.lastMileBearingVi} tới {flightPlan.targetName}.
                 </p>
               )}
 
-              <p className="text-[9px] text-slate-400">
+              <p className="text-[11px] text-slate-400">
                 Tọa độ sân bay từ OpenStreetMap; thời gian bay ước tính theo đường chim bay.
               </p>
             </div>
@@ -811,7 +811,7 @@ export function TileInspector({
               <button
                 type="button"
                 onClick={() => onCompareWithHome(provinceSummary.province)}
-                className="flex w-full items-center justify-center gap-1.5 rounded border border-emerald-500/45 bg-emerald-950/40 px-3 py-1.5 text-[11px] font-semibold text-emerald-200 hover:border-emerald-400 hover:bg-emerald-950/65 cursor-pointer"
+                className="flex w-full items-center justify-center gap-1.5 rounded border border-emerald-500/45 bg-emerald-950/40 px-3 py-1.5 text-xs font-semibold text-emerald-200 hover:border-emerald-400 hover:bg-emerald-950/65 cursor-pointer"
               >
                 <Home className="h-3.5 w-3.5 text-emerald-400 shrink-0" />
                 <span>Đối chiếu với Địa phương em ({homeProvince})</span>

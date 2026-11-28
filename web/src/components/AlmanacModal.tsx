@@ -181,7 +181,7 @@ export function AlmanacModal({
                 <button
                   type="button"
                   onClick={onToggleAdminMode}
-                  className="rounded border border-[#d4af37]/60 bg-[#0b1116] px-2.5 py-1 text-[11px] font-semibold text-[#f3dca0] hover:border-[#d4af37] cursor-pointer shrink-0"
+                  className="rounded border border-[#d4af37]/60 bg-[#0b1116] px-2.5 py-1 text-xs font-semibold text-[#f3dca0] hover:border-[#d4af37] cursor-pointer shrink-0"
                 >
                   Đổi sang {adminMode === '34' ? '63 tỉnh' : '34 tỉnh'}
                 </button>
@@ -197,15 +197,15 @@ export function AlmanacModal({
                     >
                       <div className="flex items-start justify-between gap-2">
                         <h3 className="text-xs font-bold text-[#f6e3a1]">{r.region}</h3>
-                        <span className="rounded bg-[#0b1116] px-1.5 py-0.5 text-[10px] text-slate-300 shrink-0">
+                        <span className="rounded bg-[#0b1116] px-1.5 py-0.5 text-[11px] text-slate-300 shrink-0">
                           {r.provinceCount} tỉnh/thành
                         </span>
                       </div>
-                      <p className="text-[11px] leading-relaxed text-slate-300">
+                      <p className="text-xs leading-relaxed text-slate-300">
                         {profile?.summary ?? r.note}
                       </p>
                       {profile && (
-                        <div className="space-y-0.5 text-[10px] text-slate-300 pt-0.5">
+                        <div className="space-y-0.5 text-[11px] text-slate-300 pt-0.5">
                           <p className="text-emerald-300">
                             <strong>Thế mạnh:</strong> {profile.strengths[0]}
                           </p>
@@ -214,7 +214,7 @@ export function AlmanacModal({
                           </p>
                         </div>
                       )}
-                      <div className="flex items-center justify-between pt-1 text-[10px] text-slate-400">
+                      <div className="flex items-center justify-between pt-1 text-[11px] text-slate-400">
                         <span>{r.hexCount.toLocaleString('vi-VN')} ô bản đồ</span>
                         <span style={{ color: LAYER_META[r.topYield].accent }}>
                           Nổi trội: {LAYER_META[r.topYield].shortLabel}
@@ -230,7 +230,7 @@ export function AlmanacModal({
                   <Anchor className="h-3.5 w-3.5 text-[#d4af37]" />
                   <span>Chủ quyền biển đảo: Hoàng Sa & Trường Sa</span>
                 </div>
-                <p className="text-[11px] leading-relaxed text-slate-200">
+                <p className="text-xs leading-relaxed text-slate-200">
                   Mọi bản đồ trong Vietnam Civ đều bao phủ đầy đủ hai quần đảo{' '}
                   <strong>Hoàng Sa (16.5°N, 112.0°E — TP. Đà Nẵng)</strong> và{' '}
                   <strong>Trường Sa (10.0°N, 114.5°E — tỉnh Khánh Hòa)</strong> với lưới ô lục giác
@@ -256,12 +256,12 @@ export function AlmanacModal({
                         <span className="text-xs font-bold" style={{ color: meta.accent }}>
                           {meta.shortLabel}
                         </span>
-                        <span className="rounded bg-[#0b1116] px-1.5 py-0.5 text-[10px] text-slate-300">
+                        <span className="rounded bg-[#0b1116] px-1.5 py-0.5 text-[11px] text-slate-300">
                           {count} di tích
                         </span>
                       </div>
-                      <p className="text-[10px] font-medium text-[#f3dca0]">{meta.period}</p>
-                      <p className="text-[11px] leading-relaxed text-slate-300">
+                      <p className="text-[11px] font-medium text-[#f3dca0]">{meta.period}</p>
+                      <p className="text-xs leading-relaxed text-slate-300">
                         {meta.description}
                       </p>
                     </div>
@@ -275,7 +275,7 @@ export function AlmanacModal({
                   <Anchor className="h-3.5 w-3.5 text-[#d4af37]" />
                   <span>Cơ sở lịch sử – pháp lý chủ quyền Việt Nam ở Biển Đông (GDPT 2018)</span>
                 </div>
-                <ul className="space-y-1 text-[11px] leading-relaxed text-slate-200 list-disc pl-4">
+                <ul className="space-y-1 text-xs leading-relaxed text-slate-200 list-disc pl-4">
                   <li>
                     <strong>Thế kỷ XVII – XIX:</strong> Chúa Nguyễn lập <em>Đội Hoàng Sa</em> và{' '}
                     <em>Đội Bắc Hải</em> thực thi chủ quyền liên tục, hòa bình; triều Nguyễn (vua
@@ -303,11 +303,11 @@ export function AlmanacModal({
                       className="rounded-lg border border-slate-700/80 bg-[#1a242d]/80 p-3 flex flex-col sm:flex-row sm:items-center justify-between gap-2"
                     >
                       <div className="space-y-0.5">
-                        <span className="text-[10px] font-semibold text-emerald-300">
+                        <span className="text-[11px] font-semibold text-emerald-300">
                           {tour.gradeLabel}
                         </span>
                         <h4 className="text-xs font-bold text-white">{tour.title}</h4>
-                        <p className="text-[11px] text-slate-300">{tour.description}</p>
+                        <p className="text-xs text-slate-300">{tour.description}</p>
                       </div>
                       <button
                         type="button"
@@ -315,7 +315,7 @@ export function AlmanacModal({
                           onStartTour(tour.id);
                           onClose();
                         }}
-                        className="inline-flex items-center gap-1.5 rounded border border-[#e2c26d] bg-gradient-to-b from-[#c49f4c] to-[#8c6c28] px-3 py-1.5 text-[11px] font-bold text-[#111822] hover:brightness-110 shrink-0 cursor-pointer"
+                        className="inline-flex items-center gap-1.5 rounded border border-[#e2c26d] bg-gradient-to-b from-[#c49f4c] to-[#8c6c28] px-3 py-1.5 text-xs font-bold text-[#111822] hover:brightness-110 shrink-0 cursor-pointer"
                       >
                         <Play className="h-3 w-3 text-[#111822]" />
                         <span>Khởi chạy</span>
@@ -339,7 +339,7 @@ export function AlmanacModal({
                         onSelectSite(site);
                         onClose();
                       }}
-                      className="inline-flex items-center gap-1 rounded border border-[#d4af37]/35 bg-[#1a242d] px-2 py-1 text-[11px] text-[#f3dca0] hover:border-[#d4af37] hover:bg-[#d4af37]/15 cursor-pointer"
+                      className="inline-flex items-center gap-1 rounded border border-[#d4af37]/35 bg-[#1a242d] px-2 py-1 text-xs text-[#f3dca0] hover:border-[#d4af37] hover:bg-[#d4af37]/15 cursor-pointer"
                     >
                       <Landmark className="h-3 w-3 text-[#d4af37]" />
                       <span>{site.name}</span>
@@ -368,11 +368,11 @@ export function AlmanacModal({
                         />
                         <h3 className="text-xs font-bold text-white">{meta.label}</h3>
                       </div>
-                      <p className="text-[11px] text-slate-300">{meta.description}</p>
+                      <p className="text-xs text-slate-300">{meta.description}</p>
                     </div>
                     {leader && (
                       <div className="rounded-md border border-[#d4af37]/40 bg-[#0b1116]/85 px-2.5 py-1.5 text-right shrink-0">
-                        <span className="text-[9px] uppercase text-slate-400 block">
+                        <span className="text-[11px] uppercase text-slate-400 block">
                           #1 Toàn quốc
                         </span>
                         <span className="text-xs font-bold text-[#f6e3a1]">
@@ -390,7 +390,7 @@ export function AlmanacModal({
             <div className="space-y-3 text-xs text-slate-200">
               <div className="rounded-lg border border-slate-700/80 bg-[#1a242d]/80 p-3 space-y-1.5">
                 <h3 className="font-bold text-[#f6e3a1]">1. Bản đồ chia thành các ô lục giác</h3>
-                <p className="text-[11px] leading-relaxed text-slate-300">
+                <p className="text-xs leading-relaxed text-slate-300">
                   Lãnh thổ Việt Nam (đất liền, các đảo lớn như Phú Quốc, Côn Đảo, Cát Bà, Lý Sơn và
                   hai quần đảo Hoàng Sa, Trường Sa) được chia thành{' '}
                   <strong>{totalTiles.toLocaleString('vi-VN')}</strong> ô lục giác đều, mỗi ô có
@@ -401,7 +401,7 @@ export function AlmanacModal({
               </div>
               <div className="rounded-lg border border-slate-700/80 bg-[#1a242d]/80 p-3 space-y-1.5">
                 <h3 className="font-bold text-[#f6e3a1]">2. Nguồn dữ liệu: OpenStreetMap, SRTM (độ cao) &amp; Tổng cục Thống kê</h3>
-                <p className="text-[11px] leading-relaxed text-slate-300">
+                <p className="text-xs leading-relaxed text-slate-300">
                   Pipeline Python truy vấn Overpass API để lập chỉ mục{' '}
                   <strong>{totalFeatures.toLocaleString('vi-VN')}</strong> công trình thực tế (khu
                   công nghiệp, cảng biển, sân bay, cửa khẩu, nhà máy thủy điện/nhiệt điện/điện mặt
@@ -413,7 +413,7 @@ export function AlmanacModal({
               </div>
               <div className="rounded-lg border border-slate-700/80 bg-[#1a242d]/80 p-3 space-y-1.5">
                 <h3 className="font-bold text-[#f6e3a1]">3. Chuẩn hóa thang điểm 0–100</h3>
-                <p className="text-[11px] leading-relaxed text-slate-300">
+                <p className="text-xs leading-relaxed text-slate-300">
                   Mỗi ô lục giác được tính điểm theo mật độ công trình nằm bên trong và sức lan tỏa
                   theo khoảng cách không gian (spatial decay) từ các đầu mối hạ tầng lân cận kết hợp
                   đặc trưng vùng đồng bằng/cao nguyên/ven biển, sau đó chuẩn hóa về thang 0–100.

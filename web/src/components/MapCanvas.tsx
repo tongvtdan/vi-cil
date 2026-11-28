@@ -1200,7 +1200,7 @@ export function MapCanvas({
                 className="pointer-events-auto absolute top-0 left-0 flex flex-col items-center cursor-pointer group"
               >
                 {showExpanded && (
-                  <span className="rounded-t border border-b-0 border-[#9c8048] bg-[#1a232e]/95 px-2 py-0.5 text-[9px] font-bold tracking-[0.12em] text-[#f3dca0] shadow">
+                  <span className="rounded-t border border-b-0 border-[#9c8048] bg-[#1a232e]/95 px-2 py-0.5 text-[11px] font-bold tracking-[0.12em] text-[#f3dca0] shadow">
                     {city.role}
                   </span>
                 )}
@@ -1216,13 +1216,13 @@ export function MapCanvas({
                   <div className="flex items-center">
                     {city.score !== null && (
                       <span
-                        className="flex items-center gap-0.5 px-2 py-0.5 text-[10px] font-bold text-white tabular-nums"
+                        className="flex items-center gap-0.5 px-2 py-0.5 text-[11px] font-bold text-white tabular-nums"
                         style={{ backgroundColor: city.badgeColor }}
                       >
                         <span>
                           {activeLayer === 'elevation' ? `${city.score}m` : city.score}
                         </span>
-                        <span className="text-[8px] opacity-85">▲</span>
+                        <span className="text-[11px] opacity-85">▲</span>
                       </span>
                     )}
                     <span className="font-display px-2 py-0.5 text-[11px] font-bold tracking-wider text-slate-100 uppercase whitespace-nowrap group-hover:text-[#f6e3a1]">
@@ -1233,7 +1233,7 @@ export function MapCanvas({
                     </span>
                   </div>
                   {showExpanded && city.yields && (
-                    <div className="flex items-center justify-center gap-2 border-t border-[#9c8048]/35 bg-[#0e151d]/95 px-2 py-0.5 text-[9px] font-semibold tabular-nums">
+                    <div className="flex items-center justify-center gap-2 border-t border-[#9c8048]/35 bg-[#0e151d]/95 px-2 py-0.5 text-[11px] font-semibold tabular-nums">
                       <span className="inline-flex items-center gap-0.5 text-amber-300">
                         <span className="h-1.5 w-1.5 rounded-full bg-amber-400" />
                         {Math.round(city.yields.pop)}
@@ -1276,7 +1276,7 @@ export function MapCanvas({
             <span className="font-semibold text-xs text-[#f6e3a1] truncate">
               {hoveredSite.site.name}
             </span>
-            <span className="rounded bg-[#d4af37]/20 px-1.5 py-0.5 text-[10px] font-semibold text-[#f3dca0] shrink-0">
+            <span className="rounded bg-[#d4af37]/20 px-1.5 py-0.5 text-[11px] font-semibold text-[#f3dca0] shrink-0">
               {hoveredSite.site.yearLabel}
             </span>
           </div>
@@ -1287,7 +1287,7 @@ export function MapCanvas({
                 : hoveredSite.site.province)}{' '}
             · {hoveredSite.site.curriculumTag}
           </p>
-          <p className="text-[10px] text-slate-300 mt-1 line-clamp-2">
+          <p className="text-[11px] text-slate-300 mt-1 line-clamp-2">
             {hoveredSite.site.summary}
           </p>
         </div>
@@ -1318,7 +1318,7 @@ export function MapCanvas({
               {TERRAIN_LABELS_VI[hovered.tile.terrain] ?? hovered.tile.terrain} · {hovered.tile.elev} m
             </p>
             {hovered.tile.features.length > 0 && (
-              <p className="text-[10px] text-[#d4af37] mt-1 truncate">
+              <p className="text-[11px] text-[#d4af37] mt-1 truncate">
                 {hovered.tile.features.slice(0, 2).join(' · ')}
               </p>
             )}
