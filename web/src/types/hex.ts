@@ -67,3 +67,8 @@ export interface ProvinceBordersGeoJson {
   type: 'FeatureCollection';
   features: ProvinceBordersFeature[];
 }
+
+export interface InfraPathsData {
+  highways: [number, number][][];
+  railways: [number, number][][];
+}

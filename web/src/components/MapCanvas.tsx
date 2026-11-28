@@ -9,6 +9,7 @@ import { cellToParent, gridDisk } from 'h3-js';
 import type {
   BasemapStyle,
   HexTile,
+  InfraPathsData,
   ProvinceBorderProperties,
   ProvinceBordersGeoJson,
   ProvinceSummary,
@@ -188,6 +189,7 @@ interface MapCanvasProps {
   tileCoords: Map<string, [number, number]>;
   provinceMap: Record<string, ProvinceSummary>;
   provinceBorders: ProvinceBordersGeoJson | null;
+  infraPaths: InfraPathsData | null;
   viewState: MapViewState;
   onViewStateChange: (next: MapViewState) => void;
   activeLayer: YieldLayerKey;
@@ -208,6 +210,7 @@ export function MapCanvas({
   tileCoords,
   provinceMap,
   provinceBorders,
+  infraPaths,
   viewState,
   onViewStateChange,
   activeLayer,
@@ -559,10 +562,13 @@ export function MapCanvas({
           })
         : null;
 
+    const activeHighways = infraPaths?.highways ?? VIETNAM_HIGHWAYS;
+    const activeRailways = infraPaths?.railways ?? VIETNAM_RAILWAYS;
+
     const highwayOutlineLayer = showInfra
       ? new PathLayer<[number, number][]>({
           id: 'vn-highways-outline',
-          data: VIETNAM_HIGHWAYS,
+          data: activeHighways,
           pickable: false,
           getPath: (d) => d,
           getColor: [74, 52, 32, 215],
@@ -576,7 +582,7 @@ export function MapCanvas({
     const highwayCoreLayer = showInfra
       ? new PathLayer<[number, number][]>({
           id: 'vn-highways-core',
-          data: VIETNAM_HIGHWAYS,
+          data: activeHighways,
           pickable: false,
           getPath: (d) => d,
           getColor: [236, 218, 172, 240],
@@ -590,7 +596,7 @@ export function MapCanvas({
     const railwayLayer = showInfra
       ? new PathLayer<[number, number][]>({
           id: 'vn-railways',
-          data: VIETNAM_RAILWAYS,
+          data: activeRailways,
           pickable: false,
           getPath: (d) => d,
           getColor: [62, 42, 30, 225],
@@ -626,6 +632,7 @@ export function MapCanvas({
     ].filter(Boolean);
   }, [
     terrainSprites,
+    infraPaths,
     fullBadges,
     regionalBadges,
     majorHubBadges,

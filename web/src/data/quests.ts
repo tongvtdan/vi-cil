@@ -42,7 +42,7 @@ export function buildDiscoveryQuests(
   const top3PopSummary =
     top3Pop.length === 3
       ? `${top3Pop[0].province} (#1: ${fmtScore(top3Pop[0].avgYields.pop)}), ${top3Pop[1].province} (#2: ${fmtScore(top3Pop[1].avgYields.pop)}) và ${top3Pop[2].province} (#3: ${fmtScore(top3Pop[2].avgYields.pop)}) dẫn đầu toàn quốc${hnPopRank ? ` (Hà Nội xếp #${hnPopRank})` : ''}.`
-      : 'Bắc Ninh (#1), Hưng Yên (#2) và Hải Dương (#3) dẫn đầu toàn quốc về mật độ Dân số & Đô thị.';
+      : 'Bắc Ninh (#1), Hưng Yên (#2) và TP. Hồ Chí Minh (#3) dẫn đầu toàn quốc về mật độ Dân số & Đô thị.';
 
   return [
     {
@@ -107,11 +107,11 @@ export function buildDiscoveryQuests(
       id: 'red-river-pop',
       title: 'Top 3 mật độ Đô thị cao nhất cả nước',
       prompt:
-        'Tìm một trong ba tỉnh dẫn đầu bảng xếp hạng (#1, #2 hoặc #3 toàn quốc) về mật độ Dân số & Đô thị ở Đồng bằng sông Hồng.',
+        'Tìm một trong ba tỉnh/thành dẫn đầu bảng xếp hạng (#1, #2 hoặc #3 toàn quốc) về mật độ Dân số & Đô thị.',
       layer: 'pop',
       targetProvinces: popTargets,
-      hint: 'Chuyển sang lớp Dân số và mở bảng Top 10 để xem 3 tỉnh đứng đầu cả nước.',
-      takeaway: `Đồng bằng sông Hồng là vùng đất châu thổ trù phú, mật độ dân cư dày đặc — ${top3PopSummary}`,
+      hint: 'Chuyển sang lớp Dân số và mở bảng Top 10 để xem 3 địa phương đứng đầu cả nước.',
+      takeaway: `Vùng châu thổ sông Hồng và siêu đô thị Đông Nam Bộ tập trung dân cư dày đặc nhất cả nước — ${top3PopSummary}`,
     },
     {
       id: 'sovereignty-hoang-sa',

@@ -3,6 +3,7 @@
 
 from __future__ import annotations
 
+import csv
 import json
 import math
 import re
@@ -12,15 +13,21 @@ from typing import Any
 
 import h3
 import numpy as np
-from shapely.geometry import Point, Polygon, mapping, shape
+from shapely.geometry import LineString, Point, Polygon, mapping, shape
+from shapely.ops import linemerge, unary_union
 from shapely.strtree import STRtree
 
 ROOT_DIR = Path(__file__).resolve().parent.parent
 CACHE_DIR = ROOT_DIR / "pipeline" / "cache"
+RAW_DATA_DIR = ROOT_DIR / "pipeline" / "raw_data"
 OUT_DIR = ROOT_DIR / "web" / "public" / "data"
 HEX_GRID_OUT = OUT_DIR / "vn_hex_grid.json"
 PROVINCE_SUMMARY_OUT = OUT_DIR / "provinces_summary.json"
 BORDERS_OUT = OUT_DIR / "vn_provinces_borders.geojson"
+INFRA_PATHS_OUT = OUT_DIR / "vn_infra_paths.json"
+ELEVATIONS_CACHE = CACHE_DIR / "hex_elevations.json"
+GSO_CACHE = CACHE_DIR / "gso_provinces.json"
+GSO_CSV_OVERRIDE = RAW_DATA_DIR / "gso_provinces.csv"
 
 H3_RESOLUTION = 6
 
@@ -179,6 +186,83 @@ def export_simplified_borders(boundaries: dict[str, Any]) -> None:
     )
     borders_kb = BORDERS_OUT.stat().st_size / 1024.0
     print(f"Saved {BORDERS_OUT} ({len(out_features)} features, {borders_kb:.1f} KB)")
+
+
+def _simplify_osm_lines(
+    elements: list[dict[str, Any]], tol: float = 0.005, min_len: float = 0.015
+) -> list[list[list[float]]]:
+    lines: list[LineString] = []
+    for el in elements:
+        geom_pts = el.get("geometry")
+        if isinstance(geom_pts, list) and len(geom_pts) >= 2:
+            coords = [(round(float(p["lon"]), 4), round(float(p["lat"]), 4)) for p in geom_pts]
+            if len(coords) >= 2:
+                lines.append(LineString(coords))
+    if not lines:
+        return []
+    merged = linemerge(unary_union(lines))
+    geoms = list(merged.geoms) if hasattr(merged, "geoms") else [merged]
+    out: list[list[list[float]]] = []
+    for g in geoms:
+        if g.length < min_len:
+            continue
+        simplified = g.simplify(tol, preserve_topology=False)
+        pts = [[round(float(x), 3), round(float(y), 3)] for x, y in simplified.coords]
+        if len(pts) >= 2:
+            out.append(pts)
+    return out
+
+
+def export_infra_paths(osm: dict[str, list[dict[str, Any]]]) -> None:
+    """Export simplified real OSM expressway & railway polylines for the frontend."""
+    highways = _simplify_osm_lines(osm.get("motorways", []), tol=0.005, min_len=0.015)
+    railways = _simplify_osm_lines(osm.get("railways", []), tol=0.005, min_len=0.015)
+    payload = {"highways": highways, "railways": railways}
+    INFRA_PATHS_OUT.write_text(
+        json.dumps(payload, ensure_ascii=False, separators=(",", ":")),
+        encoding="utf-8",
+    )
+    kb = INFRA_PATHS_OUT.stat().st_size / 1024.0
+    print(f"Saved {INFRA_PATHS_OUT} ({len(highways)} highways, {len(railways)} railways, {kb:.1f} KB)")
+
+
+def load_cached_elevations() -> dict[str, int]:
+    if not ELEVATIONS_CACHE.exists():
+        return {}
+    try:
+        payload = json.loads(ELEVATIONS_CACHE.read_text(encoding="utf-8"))
+        raw = payload.get("elevations", {})
+        return {
+            str(k): max(0, int(round(float(v))))
+            for k, v in raw.items()
+            if isinstance(v, (int, float))
+        }
+    except Exception:
+        return {}
+
+
+def load_gso_density() -> dict[str, float]:
+    density: dict[str, float] = {}
+    if GSO_CACHE.exists():
+        try:
+            payload = json.loads(GSO_CACHE.read_text(encoding="utf-8"))
+            for prov, info in (payload.get("provinces") or {}).items():
+                val = info.get("density_km2")
+                if isinstance(val, (int, float)) and val > 0:
+                    density[str(prov)] = float(val)
+        except Exception:
+            pass
+    if GSO_CSV_OVERRIDE.exists():
+        try:
+            with GSO_CSV_OVERRIDE.open("r", encoding="utf-8") as fh:
+                for row in csv.DictReader(fh):
+                    prov = (row.get("province") or "").strip()
+                    raw_d = row.get("density_km2")
+                    if prov and raw_d:
+                        density[prov] = float(raw_d)
+        except Exception:
+            pass
+    return density
 
 
 def load_json(path: Path) -> dict[str, Any]:
@@ -590,11 +674,25 @@ def main() -> None:
                         diffuse_point(raw_prod, valid_set, c, prod_w, k=1, sigma=1.1)
                         diffuse_point(raw_trade, valid_set, c, trade_w, k=1, sigma=1.1)
 
-    # Normalize pop, prod, energy, trade to 0..100
-    pop_baseline = {
-        c: (2.0 if grid_cells[c]["is_archipelago"] else RURAL_POP_BASE.get(grid_cells[c]["region"], 4.0))
-        for c in valid_cells
-    }
+    # Normalize pop, prod, energy, trade to 0..100 (blend GSO density when cached)
+    gso_density = load_gso_density()
+    cached_elevations = load_cached_elevations()
+    if gso_density:
+        print(f"Loaded GSO density for {len(gso_density)} provinces.")
+    if cached_elevations:
+        print(f"Loaded real DEM elevations for {len(cached_elevations)}/{len(valid_cells)} cells.")
+
+    pop_baseline: dict[str, float] = {}
+    for c in valid_cells:
+        meta = grid_cells[c]
+        if meta["is_archipelago"]:
+            pop_baseline[c] = 2.0
+        else:
+            base = RURAL_POP_BASE.get(meta["region"], 4.0)
+            dens = gso_density.get(meta["province"])
+            if dens is not None and dens > 0:
+                base = base * 0.45 + (dens / 120.0) * 0.55
+            pop_baseline[c] = base
     pop_scores = normalize_log_scores(raw_pop, valid_cells, baseline_map=pop_baseline, percentile=99.85)
     prod_scores = normalize_log_scores(raw_prod, valid_cells, percentile=99.5)
     energy_scores = normalize_log_scores(raw_energy, valid_cells, percentile=99.5)
@@ -618,7 +716,9 @@ def main() -> None:
         en_val = energy_scores[cell]
         tr_val = trade_scores[cell]
 
-        # Food yield: real agricultural delta/highland productivity minus heavy urban/industrial displacement
+        dem_elev = cached_elevations.get(cell)
+
+        # Food yield: real agricultural delta/highland productivity minus heavy urban/industrial & steep elevation displacement
         if is_arch:
             food_raw = 30.0
         else:
@@ -628,43 +728,54 @@ def main() -> None:
             urban_penalty = 0.42 * max(0, p_val - 45) + 0.35 * max(0, pr_val - 45)
             rural_bonus = 4.0 if (15 <= p_val <= 55 and pr_val < 40) else 0.0
             coastal_fishery = 5.0 if meta["is_coastal"] else 0.0
-            food_raw = base_food + rural_bonus + coastal_fishery - urban_penalty
+            elev_penalty = min(18.0, (dem_elev - 600) * 0.025) if (dem_elev is not None and dem_elev > 600) else 0.0
+            food_raw = base_food + rural_bonus + coastal_fishery - urban_penalty - elev_penalty
         food_val = int(round(min(98.0, max(8.0, food_raw))))
 
-        # Terrain classification
+        # Terrain classification (refined by real DEM elevation when available)
         if is_arch:
             terrain = "island"
         elif p_val >= 68 or (p_val >= 54 and pr_val >= 56):
             terrain = "urban"
         elif meta["is_coastal"] and reg not in ("Đồng bằng sông Cửu Long", "Đồng bằng sông Hồng"):
             terrain = "coastal"
-        elif prov in DELTA_PROVINCES and reg in ("Đồng bằng sông Cửu Long", "Đồng bằng sông Hồng"):
+        elif (
+            prov in DELTA_PROVINCES
+            and reg in ("Đồng bằng sông Cửu Long", "Đồng bằng sông Hồng")
+            and (dem_elev is None or dem_elev <= 40)
+        ):
             terrain = "delta"
+        elif dem_elev is not None and dem_elev >= 450:
+            terrain = "highland" if reg == "Tây Nguyên" else "mountain"
         elif reg == "Tây Nguyên":
             terrain = "highland"
         elif reg == "Trung du và miền núi phía Bắc":
-            terrain = "mountain"
+            terrain = "mountain" if (dem_elev is None or dem_elev >= 180) else "plains"
         elif reg == "Bắc Trung Bộ và Duyên hải miền Trung" and not meta["is_coastal"]:
-            terrain = "mountain" if meta["lng"] < 107.8 else "plains"
+            is_mt = (dem_elev >= 200) if dem_elev is not None else (meta["lng"] < 107.8)
+            terrain = "mountain" if is_mt else "plains"
         else:
             terrain = "plains"
 
-        # Deterministic realistic elevation (m)
-        base_elev = REGION_BASE_ELEV.get(reg, 25)
-        if terrain == "island":
-            elev = 12
-        elif terrain == "delta":
-            elev = 3 if reg == "Đồng bằng sông Cửu Long" else 7
-        elif terrain == "coastal":
-            elev = 14
-        elif terrain == "urban":
-            elev = 12 if reg in ("Đồng bằng sông Cửu Long", "Đông Nam Bộ", "Đồng bằng sông Hồng") else 24
-        elif terrain == "highland":
-            elev = int(round(base_elev + 180 * abs(math.sin(meta["lat"] * 7.3 + meta["lng"] * 3.1))))
-        elif terrain == "mountain":
-            elev = int(round(base_elev + 520 * abs(math.sin(meta["lat"] * 5.7 + meta["lng"] * 4.3))))
+        # Real DEM elevation (m) with deterministic fallback
+        if dem_elev is not None:
+            elev = max(0, dem_elev)
         else:
-            elev = int(round(20 + 60 * abs(math.sin(meta["lat"] * 4.1 + meta["lng"] * 2.9))))
+            base_elev = REGION_BASE_ELEV.get(reg, 25)
+            if terrain == "island":
+                elev = 12
+            elif terrain == "delta":
+                elev = 3 if reg == "Đồng bằng sông Cửu Long" else 7
+            elif terrain == "coastal":
+                elev = 14
+            elif terrain == "urban":
+                elev = 12 if reg in ("Đồng bằng sông Cửu Long", "Đông Nam Bộ", "Đồng bằng sông Hồng") else 24
+            elif terrain == "highland":
+                elev = int(round(base_elev + 180 * abs(math.sin(meta["lat"] * 7.3 + meta["lng"] * 3.1))))
+            elif terrain == "mountain":
+                elev = int(round(base_elev + 520 * abs(math.sin(meta["lat"] * 5.7 + meta["lng"] * 4.3))))
+            else:
+                elev = int(round(20 + 60 * abs(math.sin(meta["lat"] * 4.1 + meta["lng"] * 2.9))))
 
         # Top 3 unique notable real features in this hex
         raw_feats = cell_features.get(cell, [])
@@ -768,6 +879,7 @@ def main() -> None:
         encoding="utf-8",
     )
     export_simplified_borders(boundaries)
+    export_infra_paths(osm)
 
     hex_mb = HEX_GRID_OUT.stat().st_size / (1024 * 1024)
     sum_kb = PROVINCE_SUMMARY_OUT.stat().st_size / 1024.0

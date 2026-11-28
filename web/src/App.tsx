@@ -6,6 +6,7 @@ import type {
   BasemapStyle,
   HexTile,
   HexYields,
+  InfraPathsData,
   ProvinceBordersGeoJson,
   ProvinceSummary,
   QuestDefinition,
@@ -45,6 +46,7 @@ export function App() {
   const [tiles, setTiles] = useState<HexTile[]>([]);
   const [provinces, setProvinces] = useState<ProvinceSummary[]>([]);
   const [provinceBorders, setProvinceBorders] = useState<ProvinceBordersGeoJson | null>(null);
+  const [infraPaths, setInfraPaths] = useState<InfraPathsData | null>(null);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState<string | null>(null);
 
@@ -128,12 +130,16 @@ export function App() {
       fetch('/data/vn_provinces_borders.geojson')
         .then((r) => (r.ok ? (r.json() as Promise<ProvinceBordersGeoJson>) : null))
         .catch(() => null),
+      fetch('/data/vn_infra_paths.json')
+        .then((r) => (r.ok ? (r.json() as Promise<InfraPathsData>) : null))
+        .catch(() => null),
     ])
-      .then(([hexData, provData, bordersData]) => {
+      .then(([hexData, provData, bordersData, infraData]) => {
         if (!active) return;
         setTiles(hexData);
         setProvinces(provData);
         setProvinceBorders(bordersData);
+        setInfraPaths(infraData);
         if (initialHash.h3) {
           const matched = hexData.find((t) => t.h3 === initialHash.h3);
           if (matched) {
@@ -522,6 +528,7 @@ export function App() {
         tileCoords={tileCoords}
         provinceMap={provinceMap}
         provinceBorders={provinceBorders}
+        infraPaths={infraPaths}
         viewState={viewState}
         onViewStateChange={setViewState}
         activeLayer={activeLayer}

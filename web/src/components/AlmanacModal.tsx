@@ -229,12 +229,14 @@ export function AlmanacModal({
                 </p>
               </div>
               <div className="rounded-lg border border-slate-700/80 bg-[#1a242d]/80 p-3 space-y-1.5">
-                <h3 className="font-bold text-[#f6e3a1]">2. Dữ liệu hạ tầng mở OpenStreetMap</h3>
+                <h3 className="font-bold text-[#f6e3a1]">2. Dữ liệu hạ tầng mở OpenStreetMap, SRTM DEM & GSO</h3>
                 <p className="text-[11px] leading-relaxed text-slate-300">
                   Pipeline Python truy vấn Overpass API để lập chỉ mục{' '}
                   <strong>{totalFeatures.toLocaleString('vi-VN')}</strong> công trình thực tế (khu
                   công nghiệp, cảng biển, sân bay, cửa khẩu, nhà máy thủy điện/nhiệt điện/điện mặt
-                  trời/gió, đường cao tốc, đường sắt và phân cấp đô thị) — không bịa số liệu giả.
+                  trời/gió, đường cao tốc, đường sắt và phân cấp đô thị), kết hợp{' '}
+                  <strong>độ cao địa hình thực tế SRTM90m DEM</strong> (OpenTopoData / Copernicus)
+                  và <strong>mật độ dân số 63 tỉnh/thành (Tổng cục Thống kê GSO)</strong> — không bịa số liệu giả.
                 </p>
               </div>
               <div className="rounded-lg border border-slate-700/80 bg-[#1a242d]/80 p-3 space-y-1.5">

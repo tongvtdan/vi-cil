@@ -17,15 +17,19 @@ Bản đồ chiến thuật tương tác dạng lưới lục giác **Uber H3** 
 
 ```text
 vi-cil/
-├── pipeline/               # Python data engineering (H3 v4+, Shapely, Overpass API)
+├── pipeline/               # Python data engineering (H3 v4+, Shapely, Overpass, SRTM DEM, GSO)
 │   ├── 01_fetch_boundaries.py
 │   ├── 02_fetch_osm_infra.py
+│   ├── 02b_fetch_elevation.py
+│   ├── 02c_fetch_gso_stats.py
 │   ├── 03_build_hex_grid.py
 │   └── validate_data.py
 └── web/                    # React 19 + TypeScript + Vite + Tailwind + MapLibre GL + Deck.gl
     └── public/data/
         ├── vn_hex_grid.json
-        └── provinces_summary.json
+        ├── provinces_summary.json
+        ├── vn_provinces_borders.geojson
+        └── vn_infra_paths.json
 ```
 
 ## Chạy ứng dụng web cục bộ
@@ -60,7 +64,13 @@ python pipeline/01_fetch_boundaries.py
 # 2. Tải dữ liệu hạ tầng thực tế từ OpenStreetMap (Overpass API)
 python pipeline/02_fetch_osm_infra.py
 
-# 3. Chia lưới H3 res=6, tính 5 chỉ số Yield và xuất JSON cho frontend
+# 2b. Tải độ cao địa hình thực tế SRTM90m DEM (OpenTopoData / Open-Meteo)
+python pipeline/02b_fetch_elevation.py
+
+# 2c. Tải mật độ dân số chính thức 63 tỉnh/thành (Tổng cục Thống kê GSO)
+python pipeline/02c_fetch_gso_stats.py
+
+# 3. Chia lưới H3 res=6, tính 5 chỉ số Yield và xuất JSON/GeoJSON cho frontend
 python pipeline/03_build_hex_grid.py
 
 # 4. Kiểm chứng toàn vẹn dữ liệu (bắt buộc PASSED 100%)
