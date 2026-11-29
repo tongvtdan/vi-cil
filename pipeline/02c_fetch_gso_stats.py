@@ -321,6 +321,20 @@ def fetch_wikitext(api_url: str, title: str) -> str:
             )
             resp.raise_for_status()
             payload = resp.json()
+            api_error = payload.get("error")
+            if api_error:
+                code = api_error.get("code", "unknown")
+                error = RuntimeError(f"MediaWiki API error {code}: {api_error.get('info', '')}")
+                if code in {
+                    "ratelimited",
+                    "maxlag",
+                    "readonly",
+                    "internal_api_error_DBConnectionError",
+                    "internal_api_error_DBQueryError",
+                }:
+                    last_err = error
+                    continue
+                raise error
             pages = payload.get("query", {}).get("pages", {})
             page = next(iter(pages.values()), {})
             revs = page.get("revisions", [])

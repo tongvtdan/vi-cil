@@ -5,18 +5,25 @@ import { VIETNAM_AIRPORTS, formatFlightDurationVi } from '../../data/airports';
 
 interface FlightCardProps {
   flightPlan: FlightRoutePlan;
+  visible?: boolean;
   onToggleFlightPlan: () => void;
   onChangeFlightOrigin: (iata: string) => void;
   onZoomToAirport: (airport: VietnamAirport) => void;
   onFitFlightCorridor: () => void;
 }
 
-export function FlightCard({ flightPlan, onToggleFlightPlan, onChangeFlightOrigin, onZoomToAirport, onFitFlightCorridor }: FlightCardProps) {
+export function FlightCard({ flightPlan, visible = true, onToggleFlightPlan, onChangeFlightOrigin, onZoomToAirport, onFitFlightCorridor }: FlightCardProps) {
   const cardRef = useRef<HTMLDivElement | null>(null);
+  const arrivalTargetLabel = flightPlan.archipelago || flightPlan.targetKind === 'site'
+    ? flightPlan.targetName
+    : flightPlan.targetKind === 'province'
+      ? `điểm đại diện của địa phận ${flightPlan.targetName}`
+      : `vị trí đang chọn tại ${flightPlan.targetName}`;
 
   useEffect(() => {
+    if (!visible) return;
     cardRef.current?.scrollIntoView({ behavior: 'smooth', block: 'nearest' });
-  }, []);
+  }, [visible]);
 
   return (
     <>
@@ -71,8 +78,8 @@ export function FlightCard({ flightPlan, onToggleFlightPlan, onChangeFlightOrigi
             {flightPlan.lastMileKm < 15
               ? 'Nằm ngay tại khu vực điểm đến'
               : flightPlan.archipelago
-                ? `Quần đảo nằm ngoài khơi, cách ~${flightPlan.lastMileKm.toLocaleString('vi-VN')} km · hướng ${flightPlan.lastMileBearingVi}`
-                : `Cách điểm đến ~${flightPlan.lastMileKm.toLocaleString('vi-VN')} km · hướng ${flightPlan.lastMileBearingVi}`}
+                ? `Quần đảo nằm ngoài khơi, cách ~${flightPlan.lastMileKm.toLocaleString('vi-VN')} km đường chim bay · hướng ${flightPlan.lastMileBearingVi}`
+                : `Cách điểm đến ~${flightPlan.lastMileKm.toLocaleString('vi-VN')} km đường chim bay · hướng ${flightPlan.lastMileBearingVi}`}
           </p>
 
           <div className="flex items-center gap-1.5">
@@ -151,6 +158,9 @@ export function FlightCard({ flightPlan, onToggleFlightPlan, onChangeFlightOrigi
 
         {/* Primary Flight Leg Details */}
         <div className="rounded-md border border-slate-700/80 bg-[#0b1116]/85 p-2.5 space-y-2">
+          <p className="text-[11px] font-semibold uppercase tracking-wider text-sky-300">
+            Chặng bay
+          </p>
           <div className="flex items-center justify-center gap-2 text-xs font-bold">
             <span className="rounded bg-sky-500/20 border border-sky-400/45 px-2 py-0.5 font-mono text-sky-200">
               {flightPlan.primaryRoute.origin.iata}
@@ -164,6 +174,10 @@ export function FlightCard({ flightPlan, onToggleFlightPlan, onChangeFlightOrigi
               {flightPlan.primaryRoute.destination.iata}
             </span>
           </div>
+
+          <p className="text-xs text-center text-slate-200">
+            {flightPlan.primaryRoute.origin.shortName} → {flightPlan.primaryRoute.destination.shortName}
+          </p>
 
           <div className="grid grid-cols-3 gap-1.5 text-center">
             <div className="rounded border border-slate-800 bg-[#141d26] px-1.5 py-1.5">
@@ -189,18 +203,25 @@ export function FlightCard({ flightPlan, onToggleFlightPlan, onChangeFlightOrigi
             </div>
           </div>
 
-          {flightPlan.lastMileKm >= 15 && (
-            <p className="text-[11px] leading-relaxed text-amber-200/90">
-              {flightPlan.archipelago
-                ? `Hạ cánh tại ${flightPlan.destination.shortName}; ${flightPlan.targetName} nằm ngoài khơi cách ~${flightPlan.lastMileKm.toLocaleString('vi-VN')} km hướng ${flightPlan.lastMileBearingVi}, cần đi tiếp bằng đường biển hoặc đường không.`
-                : `Hạ cánh tại ${flightPlan.destination.shortName}, di chuyển tiếp ~${flightPlan.lastMileKm.toLocaleString('vi-VN')} km hướng ${flightPlan.lastMileBearingVi} tới ${flightPlan.targetName}.`}
-            </p>
-          )}
-
           <p className="text-[11px] text-slate-400">
             Tọa độ sân bay từ OpenStreetMap; thời gian bay ước tính theo đường chim bay.
           </p>
         </div>
+
+        {flightPlan.lastMileKm >= 15 && (
+          <div className="rounded-md border border-amber-400/30 bg-[#0b1116]/85 p-2.5 space-y-1.5">
+            <p className="text-[11px] font-semibold uppercase tracking-wider text-amber-200">
+              Từ sân bay đến điểm đã chọn
+            </p>
+            <p className="text-xs text-slate-200">
+              {flightPlan.destination.name} ({flightPlan.destination.iata}) → {arrivalTargetLabel}
+            </p>
+            <p className="text-[11px] leading-relaxed text-amber-200/90">
+              ~{flightPlan.lastMileKm.toLocaleString('vi-VN')} km đường chim bay · hướng {flightPlan.lastMileBearingVi}.
+              {flightPlan.archipelago && ' Điểm đến nằm ngoài khơi, cần đi tiếp bằng đường biển hoặc đường không.'}
+            </p>
+          </div>
+        )}
       </div>
     </>
   );

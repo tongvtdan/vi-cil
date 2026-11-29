@@ -263,6 +263,7 @@ export function App() {
   const activeFlightTarget = useMemo(() => {
     if (selectedSite) {
       return {
+        targetKind: 'site' as const,
         targetName: selectedSite.name,
         targetProvince: selectedProvince ?? selectedSite.province,
         targetLat: selectedSite.position[1],
@@ -274,6 +275,7 @@ export function App() {
       const coord = tileCoords.get(selectedTile.h3);
       if (coord) {
         return {
+          targetKind: 'tile' as const,
           targetName: selectedTile.archipelago ?? selectedTile.province,
           targetProvince: selectedTile.province,
           targetLat: coord[0],
@@ -284,6 +286,7 @@ export function App() {
     }
     if (activeProvinceSummary) {
       return {
+        targetKind: 'province' as const,
         targetName: activeProvinceSummary.province,
         targetProvince: activeProvinceSummary.province,
         targetLat: activeProvinceSummary.center[0],
@@ -346,7 +349,7 @@ export function App() {
       const rightPad = width >= 640 ? 380 : 36;
       const leftPad = leftPanelVisible && width >= 768 ? 356 : 48;
       const topPad = 76;
-      const bottomPad = 96;
+      const bottomPad = width >= 640 ? 96 : 160;
 
       const padding =
         width <= leftPad + rightPad + 100 || height <= topPad + bottomPad + 100

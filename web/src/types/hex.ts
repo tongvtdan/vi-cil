@@ -178,6 +178,7 @@ export interface FlightRouteLeg {
 }
 
 export interface FlightRoutePlan {
+  targetKind: 'province' | 'tile' | 'site';
   targetName: string;
   targetProvince: string;
   targetLat: number;

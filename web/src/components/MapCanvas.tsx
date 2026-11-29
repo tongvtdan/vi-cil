@@ -764,11 +764,11 @@ export function MapCanvas({
       getTilt: 14,
     });
 
-    // Islands (Hoàng Sa, Trường Sa) lie offshore: there is no road leg to draw.
-    const hasRoadLeg = flightPlan.lastMileKm >= 10 && !flightPlan.archipelago;
+    // This connects coordinates directly; it does not represent a transport route.
+    const hasLastMileConnection = flightPlan.lastMileKm >= 10 && !flightPlan.archipelago;
 
     const lastMileLayer =
-      hasRoadLeg
+      hasLastMileConnection
         ? new PathLayer<[number, number][]>({
             id: 'vn-flight-last-mile',
             data: [
@@ -799,7 +799,7 @@ export function MapCanvas({
         lineColor: [246, 227, 161, 255],
         radius: 22,
       },
-      ...(hasRoadLeg
+      ...(hasLastMileConnection
         ? [
             {
               position: [flightPlan.targetLng, flightPlan.targetLat] as [number, number],
@@ -879,14 +879,14 @@ export function MapCanvas({
         backgroundColor: [16, 23, 32, 238],
         pixelOffset: [0, 0],
       },
-      ...(hasRoadLeg && flightPlan.lastMileKm >= 25
+      ...(hasLastMileConnection && flightPlan.lastMileKm >= 25
         ? [
             {
               position: [
                 (destination.lng + flightPlan.targetLng) / 2,
                 (destination.lat + flightPlan.targetLat) / 2,
               ] as [number, number],
-              text: `Đường bộ ~${flightPlan.lastMileKm} km`,
+              text: `Đường chim bay ~${flightPlan.lastMileKm} km`,
               color: [253, 230, 138, 255] as [number, number, number, number],
               borderColor: [251, 191, 36, 210] as [number, number, number, number],
               backgroundColor: [18, 24, 32, 232] as [number, number, number, number],

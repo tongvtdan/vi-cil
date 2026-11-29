@@ -330,6 +330,7 @@ function makeFlightLeg(
 const HUB_IATAS = ['HAN', 'DAD', 'SGN'] as const;
 
 export function buildFlightSuggestion(params: {
+  targetKind: FlightRoutePlan['targetKind'];
   targetName: string;
   targetProvince: string;
   targetLat: number;
@@ -339,6 +340,7 @@ export function buildFlightSuggestion(params: {
   preferredOriginIata?: string | null;
 }): FlightRoutePlan {
   const {
+    targetKind,
     targetName,
     targetProvince,
     targetLat,
@@ -414,6 +416,7 @@ export function buildFlightSuggestion(params: {
     .map((o) => makeFlightLeg(o, destination, o.isHomeOrigin));
 
   return {
+    targetKind,
     targetName,
     targetProvince,
     targetLat,

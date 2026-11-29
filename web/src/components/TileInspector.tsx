@@ -1,3 +1,4 @@
+import { useState } from 'react';
 import {
   Heart,
   Home,
@@ -78,6 +79,17 @@ export function TileInspector({
   onSelectSite,
   onClose,
 }: TileInspectorProps) {
+  const [mobileFlightCollapsed, setMobileFlightCollapsed] = useState(false);
+  const collapsed = Boolean(flightOverlayOpen && flightPlan && mobileFlightCollapsed);
+  const handleToggleFlightPlan = () => {
+    setMobileFlightCollapsed(true);
+    onToggleFlightPlan();
+  };
+  const handleFitFlightCorridor = () => {
+    setMobileFlightCollapsed(true);
+    onFitFlightCorridor();
+  };
+
   if (!tile && !provinceSummary && !selectedSite) return null;
 
   const rawProvince = selectedSite?.province ?? tile?.province ?? provinceSummary?.province ?? '';
@@ -107,11 +119,45 @@ export function TileInspector({
       : { pop: 0, prod: 0, food: 0, energy: 0, trade: 0 };
 
   return (
-    <aside className="civ-scroll fixed right-0 top-[42px] bottom-0 z-20 w-full sm:w-[344px] overflow-y-auto border-l border-[#8e7645] bg-[#121a24]/97 shadow-2xl backdrop-blur-md">
+    <aside className={`civ-scroll fixed right-0 bottom-0 z-[26] sm:z-20 w-full sm:w-[344px] overflow-y-auto border-l border-[#8e7645] bg-[#121a24]/97 shadow-2xl backdrop-blur-md ${collapsed ? 'top-auto sm:top-[42px]' : 'top-[42px]'}`}>
       {/* Top brass accent bar */}
       <div className="h-1 w-full bg-gradient-to-r from-[#8b6b1c] via-[#d4af37] to-[#8b6b1c]" />
 
-      <div className="p-4 space-y-4">
+      {collapsed && flightPlan && (
+        <div className="sm:hidden p-3 space-y-2">
+          <div className="flex items-center justify-between gap-2">
+            <p className="min-w-0 truncate text-xs font-semibold text-sky-200">
+              {flightPlan.origin.iata} → {flightPlan.destination.iata} · {flightPlan.targetName}
+            </p>
+            <button
+              type="button"
+              onClick={onClose}
+              aria-label="Đóng tuyến bay và bảng chi tiết"
+              className="shrink-0 rounded border border-slate-700 p-1 text-slate-300"
+            >
+              <X className="h-4 w-4" />
+            </button>
+          </div>
+          <div className="flex gap-2">
+            <button
+              type="button"
+              onClick={() => setMobileFlightCollapsed(false)}
+              className="flex-1 rounded border border-[#8e7645] bg-[#1a242d] px-3 py-2 text-xs font-semibold text-[#f3dca0]"
+            >
+              Chi tiết tuyến bay
+            </button>
+            <button
+              type="button"
+              onClick={handleFitFlightCorridor}
+              className="flex-1 rounded border border-sky-400/45 bg-sky-950/50 px-3 py-2 text-xs font-semibold text-sky-200"
+            >
+              Toàn tuyến bay
+            </button>
+          </div>
+        </div>
+      )}
+
+      <div className={`p-4 space-y-4 ${collapsed ? 'hidden sm:block' : ''}`}>
         {/* Header */}
         <div className="flex items-start justify-between gap-2">
           <div className="min-w-0">
@@ -317,10 +363,17 @@ export function TileInspector({
         {flightOverlayOpen && flightPlan && (
           <FlightCard
             flightPlan={flightPlan}
-            onToggleFlightPlan={onToggleFlightPlan}
-            onChangeFlightOrigin={onChangeFlightOrigin}
-            onZoomToAirport={onZoomToAirport}
-            onFitFlightCorridor={onFitFlightCorridor}
+            visible={!collapsed}
+            onToggleFlightPlan={handleToggleFlightPlan}
+            onChangeFlightOrigin={(iata) => {
+              setMobileFlightCollapsed(true);
+              onChangeFlightOrigin(iata);
+            }}
+            onZoomToAirport={(airport) => {
+              setMobileFlightCollapsed(true);
+              onZoomToAirport(airport);
+            }}
+            onFitFlightCorridor={handleFitFlightCorridor}
           />
         )}
 
@@ -330,7 +383,7 @@ export function TileInspector({
             <div className="flex items-center gap-2">
               <button
                 type="button"
-                onClick={onToggleFlightPlan}
+                onClick={handleToggleFlightPlan}
                 title="Tìm sân bay gần nhất & gợi ý đường bay trên bản đồ"
                 className={`flex flex-1 min-w-0 items-center justify-center gap-1.5 rounded border px-3 py-2 text-xs font-bold uppercase tracking-wider shadow cursor-pointer transition-all ${
                   flightOverlayOpen

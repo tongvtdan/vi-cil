@@ -473,6 +473,10 @@ export function TopEmpireBar({
                 }
               }}
               onKeyDown={(e) => {
+                if (e.key === 'Tab') {
+                  setFocused(false);
+                  return;
+                }
                 if (e.key === 'Escape') {
                   e.preventDefault();
                   e.stopPropagation();
@@ -541,8 +545,10 @@ export function TopEmpireBar({
                           key={p.province}
                           id={`search-opt-${flatIdx}`}
                           role="option"
+                          tabIndex={-1}
                           aria-selected={isActive}
                           type="button"
+                          onMouseDown={(e) => e.preventDefault()}
                           onMouseEnter={() => setActiveIndex(flatIdx)}
                           onClick={() =>
                             selectSearchItem({ kind: 'prov', key: p.province, prov: p })
@@ -579,8 +585,10 @@ export function TopEmpireBar({
                           key={s.id}
                           id={`search-opt-${flatIdx}`}
                           role="option"
+                          tabIndex={-1}
                           aria-selected={isActive}
                           type="button"
+                          onMouseDown={(e) => e.preventDefault()}
                           onMouseEnter={() => setActiveIndex(flatIdx)}
                           onClick={() => selectSearchItem({ kind: 'site', key: s.id, site: s })}
                           className={`flex w-full items-center justify-between gap-2 rounded px-2 py-1.5 text-left text-xs cursor-pointer ${
@@ -611,8 +619,10 @@ export function TopEmpireBar({
                           key={`${f.tile.h3}-${i}`}
                           id={`search-opt-${flatIdx}`}
                           role="option"
+                          tabIndex={-1}
                           aria-selected={isActive}
                           type="button"
+                          onMouseDown={(e) => e.preventDefault()}
                           onMouseEnter={() => setActiveIndex(flatIdx)}
                           onClick={() =>
                             selectSearchItem({ kind: 'feat', key: f.tile.h3, feat: f })
