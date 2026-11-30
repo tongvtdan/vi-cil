@@ -1,10 +1,24 @@
 import { defineConfig } from 'vite';
 import react from '@vitejs/plugin-react';
 import tailwindcss from '@tailwindcss/vite';
+import { readFileSync } from 'node:fs';
+
+const pkg = JSON.parse(readFileSync(new URL('./package.json', import.meta.url), 'utf-8')) as {
+  version: string;
+};
+const APP_VERSION = `v${pkg.version.split('.').slice(0, 2).join('.')}`;
 
 export default defineConfig({
   base: './',
-  plugins: [react(), tailwindcss()],
+  define: { __APP_VERSION__: JSON.stringify(APP_VERSION) },
+  plugins: [
+    react(),
+    tailwindcss(),
+    {
+      name: 'html-app-version',
+      transformIndexHtml: (html: string) => html.replaceAll('%APP_VERSION%', APP_VERSION),
+    },
+  ],
   build: {
     rollupOptions: {
       output: {

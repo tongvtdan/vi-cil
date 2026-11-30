@@ -32,6 +32,7 @@ import { HISTORICAL_SITES } from '../data/historySites';
 import { mapProvinceTo2025 } from '../data/admin2025';
 import { LAYER_META, YIELD_KEYS, stripVi } from '../utils/mapMeta';
 import { BasemapSwitcher } from './BasemapSwitcher';
+import { APP_VERSION } from '../version';
 
 interface FeatureSearchItem {
   name: string;
@@ -398,13 +399,18 @@ export function TopEmpireBar({
             type="button"
             onClick={() => onJumpView(108.2, 15.8, 5.1)}
             className="flex items-center gap-2 shrink-0 cursor-pointer group"
-            title="VIETNAM CIV · Quay về toàn cảnh Việt Nam"
+            title={`VIETNAM CIV ${APP_VERSION} · Quay về toàn cảnh Việt Nam`}
           >
             <span className="flex h-7 w-7 items-center justify-center rounded-full border border-[#c9a44c] bg-gradient-to-b from-[#1e4369] to-[#122840] text-[#f6e3a1] shadow-inner group-hover:border-[#f6e3a1]">
               <Star className="h-3.5 w-3.5 fill-[#f6e3a1]" />
             </span>
-            <span className="hidden sm:inline font-display text-xs font-bold tracking-[0.14em] text-[#f3dca0] whitespace-nowrap">
-              VIETNAM CIV
+            <span className="hidden sm:inline-flex items-baseline gap-1.5 whitespace-nowrap">
+              <span className="font-display text-xs font-bold tracking-[0.14em] text-[#f3dca0]">
+                VIETNAM CIV
+              </span>
+              <span className="hidden md:inline text-[11px] font-semibold tracking-normal text-[#d4af37]">
+                {APP_VERSION}
+              </span>
             </span>
           </button>
 

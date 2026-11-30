@@ -44,6 +44,7 @@ import { HistogramLegend } from './components/HistogramLegend';
 import { QuestPanel, type QuestFeedback } from './components/QuestPanel';
 import { buildFeatureIndex, buildTileCoords, computeNationalAverage, loadMapData } from './utils/mapData';
 import { WelcomeModal } from './components/WelcomeModal';
+import { APP_VERSION } from './version';
 
 const ProvinceCompare = lazy(() =>
   import('./components/ProvinceCompare').then((m) => ({ default: m.ProvinceCompare })),
@@ -840,7 +841,7 @@ export function App() {
       <div className="h-screen w-screen bg-[#0b1116] text-slate-100 flex items-center justify-center p-6">
         <div className="rounded-xl border border-[#d4af37]/50 bg-[#1a242d] px-8 py-6 text-center shadow-2xl">
           <h1 className="font-display text-2xl font-bold tracking-wider text-[#f3dca0] mb-2">
-            VIETNAM CIV
+            VIETNAM CIV <span className="text-sm font-semibold tracking-normal text-[#d4af37]">{APP_VERSION}</span>
           </h1>
           <p className="text-xs text-slate-300">Đang nạp bản đồ và dữ liệu hạ tầng Việt Nam...</p>
         </div>

@@ -1,5 +1,6 @@
 import { useEffect } from 'react';
 import { Compass, Layers, MousePointerClick, X } from 'lucide-react';
+import { APP_VERSION } from '../version';
 
 interface WelcomeModalProps {
   open: boolean;
@@ -54,6 +55,7 @@ export function WelcomeModal({ open, onClose }: WelcomeModalProps) {
             <h2 className="font-display text-base font-bold tracking-wider text-[#f3dca0]">
               CHÀO MỪNG ĐẾN VỚI VIETNAM CIV
             </h2>
+            <span className="text-[11px] font-semibold text-[#d4af37]">Phiên bản {APP_VERSION}</span>
             <p className="mt-1 text-sm text-slate-300">
               Khám phá địa lý và lịch sử Việt Nam trên một tấm bản đồ tương tác.
             </p>
